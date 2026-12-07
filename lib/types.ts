@@ -1,0 +1,68 @@
+export type Platform = "youtube" | "instagram" | "x" | "tiktok";
+export type EventType = "save" | "mega_save" | "sabotage";
+export type ClockStatus = "safe" | "warning" | "critical" | "locked";
+export type CheckoutKind = "save" | "mega" | "sabotage";
+
+export const REACTIONS = ["😱", "🔥", "💀", "🙏"] as const;
+export type Reaction = (typeof REACTIONS)[number];
+
+export interface SiteState {
+  expires_at: string;
+  is_locked: boolean;
+  current_savior_id: string | null;
+  total_saves: number;
+  total_sabotages: number;
+  total_pool_cents: number;
+  total_clicks: number;
+  closest_save_sec: number | null;
+  closest_save_handle: string | null;
+  reactions: Record<string, number>;
+  updated_at: string;
+}
+
+export interface Savior {
+  id: string;
+  name: string;
+  handle: string;
+  platform: Platform;
+  profile_url: string;
+  youtube_video_id: string | null;
+  message: string;
+  is_mega: boolean;
+  paid_cents: number;
+  saved_with_sec: number;
+  claimed_at: string;
+  dethroned_at: string | null;
+  held_seconds: number | null;
+  clicks: number;
+}
+
+export interface BattleEvent {
+  id: string;
+  event_type: EventType;
+  actor_name: string;
+  actor_handle: string;
+  platform: Platform;
+  message: string;
+  amount_cents: number;
+  remaining_sec_snapshot: number;
+  created_at: string;
+}
+
+export interface Snapshot {
+  state: SiteState;
+  current: Savior | null;
+  hallOfFame: Savior[];
+  events: BattleEvent[];
+  serverNow: number;
+}
+
+export const PRICES_CENTS: Record<CheckoutKind, number> = {
+  save: 200,
+  mega: 1000,
+  sabotage: 100,
+};
+
+export const CLOCK_DURATION_MS = 60 * 60 * 1000;
+export const SABOTAGE_MS = 5 * 60 * 1000;
+export const PANIC_FLOOR_MS = 10 * 1000;
