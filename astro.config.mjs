@@ -15,5 +15,10 @@ export default defineConfig({
   security: { checkOrigin: false },
   vite: {
     build: { assetsInlineLimit: 0 },
+    // React 19's browser server build needs MessageChannel, which Workers only expose on
+    // compatibility dates >= 2025-08-15. The edge build works on any compatibility_date.
+    resolve: process.env.NODE_ENV === "production" || process.argv.includes("build")
+      ? { alias: { "react-dom/server": "react-dom/server.edge" } }
+      : {},
   },
 });

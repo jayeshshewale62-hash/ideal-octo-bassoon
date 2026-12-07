@@ -47,7 +47,10 @@ You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up) and a
 npx wrangler d1 create dontletitdie-online-db
 ```
 
-Copy the printed `database_id` into `wrangler.toml` → `[[d1_databases]] database_id = "…"`.
+Copy the printed `database_id` into `wrangler.toml`, replacing `PASTE_YOUR_DATABASE_ID_HERE`.
+
+> `compatibility_date` can be any date. React's server renderer is aliased to its edge build in
+> `astro.config.mjs`, so the app doesn't depend on `MessageChannel`, which Workers only expose from 2025-08-15.
 
 ### 2. Run the migration
 
@@ -66,20 +69,25 @@ npx wrangler d1 execute dontletitdie-online-db --remote --command \
 ### 3. Configure Dodo Payments
 
 1. **Products → Create** three one-time products: **$2** (Reset), **$10** (Mega Savior), **$1** (Sabotage).
-   Put their IDs in `wrangler.toml` under `[vars]` (`DODO_PRODUCT_ID_SAVE`, `DODO_PRODUCT_ID_MEGA`,
-   `DODO_PRODUCT_ID_SABOTAGE`). Product IDs aren't secret.
 2. **Developer → Webhooks → Add endpoint**
    - URL: **`https://dontletitdie.online/api/webhooks/dodo`**
    - Event: `payment.succeeded`
-3. Create the Pages project once (step 4), then set the secrets:
+3. Create the Pages project once (step 4), then set every value as a Pages secret. `wrangler.toml` has no
+   `[vars]` block, and Pages treats `wrangler.toml` as the source of truth, so dashboard variables won't apply.
 
 ```bash
-npx wrangler pages secret put DODO_PAYMENTS_API_KEY        --project-name dontletitdie-online
-npx wrangler pages secret put DODO_PAYMENTS_WEBHOOK_SECRET --project-name dontletitdie-online   # whsec_…
+P="--project-name dontletitdie-online"
+npx wrangler pages secret put DODO_PAYMENTS_API_KEY        $P
+npx wrangler pages secret put DODO_PAYMENTS_WEBHOOK_SECRET $P   # whsec_…
+npx wrangler pages secret put DODO_PAYMENTS_ENVIRONMENT    $P   # test_mode → live_mode at launch
+npx wrangler pages secret put DODO_PRODUCT_ID_SAVE         $P
+npx wrangler pages secret put DODO_PRODUCT_ID_MEGA         $P
+npx wrangler pages secret put DODO_PRODUCT_ID_SABOTAGE     $P
+# optional — defaults to https://dontletitdie.online
+npx wrangler pages secret put PUBLIC_APP_URL               $P
 ```
 
-Start with `DODO_PAYMENTS_ENVIRONMENT = "test_mode"` and switch to `"live_mode"` with your live key, product IDs
-and webhook secret at launch.
+Until all five Dodo values are set, the deployed site runs in Demo Mode.
 
 ### 4. Deploy to Cloudflare Pages
 
