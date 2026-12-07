@@ -1,0 +1,24 @@
+# dontletitdie.online — Cloudflare Pages (Always-Free) configuration
+name = "dontletitdie-online"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "./dist"
+
+[vars]
+PUBLIC_APP_URL = "https://dontletitdie.online"
+DODO_PAYMENTS_ENVIRONMENT = "test_mode"
+# Product IDs are not secret; set them here or as Pages env vars.
+DODO_PRODUCT_ID_SAVE = ""
+DODO_PRODUCT_ID_MEGA = ""
+DODO_PRODUCT_ID_SABOTAGE = ""
+
+# Secrets (never commit): set with
+#   npx wrangler pages secret put DODO_PAYMENTS_API_KEY
+#   npx wrangler pages secret put DODO_PAYMENTS_WEBHOOK_SECRET
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dontletitdie-online-db"
+# Replace with the id printed by `npx wrangler d1 create dontletitdie-online-db`
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

@@ -1,0 +1,36 @@
+---
+import Experience from "@/components/Experience";
+import Faq from "@/components/Faq.astro";
+import SiteFooter from "@/components/SiteFooter.astro";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { getConfig } from "@/lib/config";
+import { getSnapshot } from "@/lib/db";
+import { buildDemoSnapshot } from "@/lib/demo";
+import { formatMMSS } from "@/lib/format";
+import { DEFAULT_DESCRIPTION, faqJsonLd, webAppJsonLd } from "@/lib/seo";
+
+const cfg = getConfig(Astro.locals);
+const snapshot = cfg.demo ? buildDemoSnapshot(Date.now()) : await getSnapshot(cfg.db!);
+Astro.response.headers.set("Cache-Control", "no-store");
+
+const s = snapshot.siteState;
+const cur = snapshot.currentSavior;
+const left = Math.max(0, Math.floor((s.expires_at_ms - snapshot.serverNowMs) / 1000));
+const locked = s.is_locked || left === 0;
+
+const title = locked
+  ? `The clock died. @${cur?.handle ?? "nobody"} is immortalized forever — dontletitdie.online`
+  : "dontletitdie.online — The Internet's 60-Minute Clock. Don't Let It Die.";
+const description = locked
+  ? `The internet's 60-minute clock hit 00:00 and locked forever. ${cur ? `${cur.name} (@${cur.handle}) is the Immortalized Final Savior.` : ""}`
+  : cur
+    ? `${formatMMSS(left)} left. ${cur.name} (@${cur.handle}) holds the spotlight. Pay $2 to reset the clock to 60:00 and hijack the homepage, $10 for a gold Mega Savior crown, or $1 to sabotage 5 minutes off.`
+    : DEFAULT_DESCRIPTION;
+---
+
+<BaseLayout title={title} description={description} path="/" jsonLd={[webAppJsonLd(cfg.appUrl), faqJsonLd()]}>
+  <Experience client:load initial={snapshot} appUrl={cfg.appUrl}>
+    <Faq />
+  </Experience>
+  <SiteFooter />
+</BaseLayout>

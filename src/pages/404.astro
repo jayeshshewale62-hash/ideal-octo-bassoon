@@ -1,0 +1,19 @@
+---
+import Backdrop from "@/components/Backdrop.astro";
+import SiteFooter from "@/components/SiteFooter.astro";
+import SiteHeader from "@/components/SiteHeader.astro";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+Astro.response.status = 404;
+---
+
+<BaseLayout title="404 — Page not found | dontletitdie.online" description="This page doesn't exist." noindex>
+  <Backdrop />
+  <SiteHeader />
+  <main id="main" class="relative z-10 mx-auto max-w-xl px-4 pt-20 text-center">
+    <p class="font-mono text-7xl font-extrabold text-white/90">00:00.0</p>
+    <h1 class="mt-4 font-display text-3xl font-bold tracking-tightest text-white">This page didn't survive.</h1>
+    <p class="mt-2 text-slate-400">But the clock might still be alive.</p>
+    <a href="/" class="arcade arcade-emerald mt-6 h-12 px-6 text-sm">Go save it</a>
+  </main>
+  <SiteFooter />
+</BaseLayout>

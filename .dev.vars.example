@@ -1,0 +1,13 @@
+# Copy to .dev.vars for local `npm run dev` / `npm run preview`.
+# Leave the Dodo values empty to run in fully interactive DEMO MODE.
+PUBLIC_APP_URL=https://dontletitdie.online
+
+DODO_PAYMENTS_API_KEY=
+DODO_PAYMENTS_WEBHOOK_SECRET=
+DODO_PAYMENTS_ENVIRONMENT=test_mode
+DODO_PRODUCT_ID_SAVE=
+DODO_PRODUCT_ID_MEGA=
+DODO_PRODUCT_ID_SABOTAGE=
+
+# Optional: force demo mode even when everything is configured
+FORCE_DEMO=false

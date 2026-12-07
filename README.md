@@ -1,186 +1,232 @@
-# 💣 dontletitdie.lol
+# 💣 dontletitdie.online
 
-**60 minutes. One clock. The whole internet.**
+**The internet's 60-minute clock. Don't let it die.** → https://dontletitdie.online
 
-A real-time global countdown where creators pay **$2 to reset the clock to 60:00** and take over the homepage
-spotlight, **$10 to claim the gold Mega Savior crown**, or **$1 to sabotage** and shave 5:00 off. If the clock
-ever hits `00:00`, the site **locks forever** and the last savior is immortalized.
+A real-time global countdown on **Cloudflare's Always-Free tier**. Creators pay **$2 to reset the clock to 60:00**
+and take the homepage spotlight, **$10 for a gold Mega Savior crown**, or **$1 to sabotage** and shave 5:00 off.
+If it ever reaches `00:00`, the site **locks forever** and the last savior is immortalized.
 
-Built with Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS · Framer Motion · Supabase
-(Postgres + Realtime) · Dodo Payments (Merchant of Record) · canvas-confetti · Web Audio API.
+| Layer       | Choice                                                                              | Cost   |
+| ----------- | ----------------------------------------------------------------------------------- | ------ |
+| Hosting     | Cloudflare Pages + Pages Functions (Workers), unlimited static bandwidth, DDoS shield | **$0** |
+| Database    | Cloudflare D1 (SQLite): 5 GB, 5M reads/day, never pauses                          | **$0** |
+| Realtime    | 3s adaptive polling + 1s edge micro-cache (no WebSockets or Durable Objects)        | **$0** |
+| Payments    | Dodo Payments (Merchant of Record, global cards, Apple/Google Pay, tax handled)     | $0/mo fixed, per-transaction fees only |
+| Frontend    | Astro 5 SSR + React 19 islands, Tailwind 3, Framer Motion, canvas-confetti, Web Audio | —      |
 
 ---
 
-## ⚡ Run it in 30 seconds (Demo Mode)
+## ⚡ Run it locally (Demo Mode, 30 seconds)
 
 ```bash
 npm install
-npm run dev
-# → http://localhost:3000
+npm run dev            # → http://localhost:4321
 ```
 
-With no environment variables (or the placeholders from `.env.example`), the app automatically runs in
-**Demo Mode**. You get sample saviors, a live clock starting at `04:38.0`, simulated Save / Mega / Sabotage
-checkouts, the viral share card, and a **Test 00:12** button in the header for screen-recording the
-critical-to-locked sequence.
+Without Dodo keys, the app runs in fully interactive **Demo Mode**:
+- sample saviors and a clock starting at `04:38.0`
+- simulated Save / Mega / Sabotage modals and the viral share card
+- a **Test 00:12** button in the header to record the critical → locked sequence
+
+To run the production build on the real Workers runtime (workerd) locally:
+
+```bash
+npm run build && npm run preview     # → http://localhost:8788
+```
 
 ---
 
-## 🚀 Go live in ~10 minutes
+## 🚀 Deploy free forever
 
-### 1. Supabase (3 min)
+You need a free [Cloudflare account](https://dash.cloudflare.com/sign-up) and a
+[Dodo Payments](https://dodopayments.com) account. Run `npx wrangler login` once.
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. **SQL Editor → New query →** paste all of [`supabase/schema.sql`](supabase/schema.sql) → **Run**.
-   The script is idempotent and creates:
-   - `site_state` (singleton row `id = 1`), `saviors`, `battle_events` (`payment_id UNIQUE`)
-   - atomic `security definer` RPCs with `FOR UPDATE` locking: `apply_save_payment`,
-     `apply_sabotage_payment`, `increment_savior_clicks`, `increment_reaction`
-   - RLS: public `SELECT` of non-hidden rows only; all writes and RPCs restricted to `service_role`
-   - Realtime publication for `site_state`, `battle_events` and `saviors`
-3. **Start the clock** when you're ready to launch:
-   ```sql
-   update public.site_state set expires_at = now() + interval '60 minutes', is_locked = false where id = 1;
-   ```
-4. **Project Settings → API**: copy the Project URL, `anon` key and `service_role` key.
+### 1. Create the free D1 database
 
-### 2. Dodo Payments (4 min)
+```bash
+npx wrangler d1 create dontletitdie-online-db
+```
 
-1. Create an account at [dodopayments.com](https://dodopayments.com). Start in **Test Mode**.
-2. **Products → Create** three **one-time** products:
-   | Product              | Price  | Env var                    |
-   | -------------------- | ------ | -------------------------- |
-   | Reset to 60:00       | $2.00  | `DODO_PRODUCT_ID_SAVE`     |
-   | Mega Savior          | $10.00 | `DODO_PRODUCT_ID_MEGA`     |
-   | Sabotage (−5:00)     | $1.00  | `DODO_PRODUCT_ID_SABOTAGE` |
-3. **Developer → API Keys**: create a key → `DODO_PAYMENTS_API_KEY`.
-4. **Developer → Webhooks → Add endpoint**:
-   - URL: `https://YOUR-DOMAIN/api/webhooks/dodo`
+Copy the printed `database_id` into `wrangler.toml` → `[[d1_databases]] database_id = "…"`.
+
+### 2. Run the migration
+
+```bash
+npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0001_init.sql
+```
+
+This creates `site_state` (singleton `id = 1`), `saviors` and `battle_events` (`payment_id UNIQUE`). It is
+idempotent, and the clock starts 60 minutes after it runs. To (re)start the clock at launch time:
+
+```bash
+npx wrangler d1 execute dontletitdie-online-db --remote --command \
+  "UPDATE site_state SET is_locked = 0, expires_at_ms = CAST(strftime('%s','now') AS INTEGER)*1000 + 3600000 WHERE id = 1"
+```
+
+### 3. Configure Dodo Payments
+
+1. **Products → Create** three one-time products: **$2** (Reset), **$10** (Mega Savior), **$1** (Sabotage).
+   Put their IDs in `wrangler.toml` under `[vars]` (`DODO_PRODUCT_ID_SAVE`, `DODO_PRODUCT_ID_MEGA`,
+   `DODO_PRODUCT_ID_SABOTAGE`). Product IDs aren't secret.
+2. **Developer → Webhooks → Add endpoint**
+   - URL: **`https://dontletitdie.online/api/webhooks/dodo`**
    - Event: `payment.succeeded`
-   - Copy the signing secret (`whsec_…`) → `DODO_PAYMENTS_WEBHOOK_SECRET`.
+3. Create the Pages project once (step 4), then set the secrets:
 
-Dodo acts as Merchant of Record: global cards, Apple Pay and Google Pay, with VAT and sales tax handled for you.
+```bash
+npx wrangler pages secret put DODO_PAYMENTS_API_KEY        --project-name dontletitdie-online
+npx wrangler pages secret put DODO_PAYMENTS_WEBHOOK_SECRET --project-name dontletitdie-online   # whsec_…
+```
 
-### 3. Vercel (3 min)
+Start with `DODO_PAYMENTS_ENVIRONMENT = "test_mode"` and switch to `"live_mode"` with your live key, product IDs
+and webhook secret at launch.
 
-1. Push this repo to GitHub → **vercel.com → Add New Project** → import it.
-2. Add every variable from [`.env.example`](.env.example) under **Settings → Environment Variables**:
-   ```
-   NEXT_PUBLIC_SITE_URL=https://dontletitdie.lol
-   NEXT_PUBLIC_SUPABASE_URL=…
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=…
-   SUPABASE_SERVICE_ROLE_KEY=…        # server only
-   DODO_PAYMENTS_API_KEY=…
-   DODO_PAYMENTS_WEBHOOK_SECRET=whsec_…
-   DODO_PAYMENTS_ENVIRONMENT=test_mode   # → live_mode at launch
-   DODO_PRODUCT_ID_SAVE=…
-   DODO_PRODUCT_ID_MEGA=…
-   DODO_PRODUCT_ID_SABOTAGE=…
-   ```
-3. **Deploy**, then add your custom domain under **Settings → Domains**.
-4. Make a $2 test purchase. The clock resets on every open tab, the battle log updates, and the share card
-   opens on return. Then flip to `live_mode` with your live API key, product IDs and webhook secret.
+### 4. Deploy to Cloudflare Pages
 
-#### 🛡️ Protect your bill and your clock
+**Option A: CLI**
 
-- **Spend Management** (Settings → Billing → Spend Management): set a monthly cap and enable
-  *pause production deployment* when it's reached, so a viral spike or a bot flood can't surprise you.
-- **Attack Challenge Mode** (Project → Firewall → *Attack Challenge Mode*): turn it on during traffic spikes
-  or abuse. Browsers pass a silent challenge while bots are blocked. Webhooks from Dodo still go through
-  because they are verified server-to-server requests to `/api/webhooks/dodo`. If you add custom firewall
-  rules, keep that path allowed.
-- Optional: in **Firewall → Rules**, add a rate limit on `/api/checkout` and `/api/react`. The app also has a
-  per-instance in-memory limiter as a backstop.
+```bash
+npm run deploy           # astro build && wrangler pages deploy ./dist
+```
+
+**Option B: GitHub (auto-deploy on push).** In Cloudflare dashboard → **Workers & Pages → Create → Pages →
+Connect to Git**, pick this repo, then:
+- Framework preset: **Astro**
+- Build command: `npm run build`
+- Output directory: `dist`
+
+Bindings and vars come from `wrangler.toml`, which is the source of truth for Pages.
+
+### 5. Custom domain + Search Console
+
+1. Pages project → **Custom domains → Set up a custom domain** → `dontletitdie.online` (and `www`, which you can
+   redirect). DNS and TLS are automatic when the domain is on Cloudflare.
+2. Make a $2 test purchase in test mode. The clock resets on every open tab within about 3 seconds, and the share
+   card opens on return.
+3. [Google Search Console](https://search.google.com/search-console) → add the `dontletitdie.online` domain
+   property → **Sitemaps** → submit **`https://dontletitdie.online/sitemap.xml`**.
+
+### 🛡️ Protection (also free)
+
+- **Security → Bots → Bot Fight Mode: On**
+- **Security → WAF → Rate limiting rules** (1 free rule): e.g. `/api/checkout` at 10 requests per 10s per IP.
+  The app also has a per-isolate limiter as a backstop.
+- **Under Attack Mode** during abuse spikes. Dodo webhooks still pass, because they are signature-verified
+  server-to-server calls.
 
 ---
 
-## 🧠 How it works
+## 🧠 Architecture
 
-### Server-synced global clock
+### Server-synced clock without WebSockets
 
-`site_state.expires_at` is the single source of truth. The page is server-rendered with the server's `now`, and
-the client derives `serverTimeOffset` from the navigation timing. It then refines the offset against
-`/api/time` with 3 RTT-corrected samples, repeated every 60s and on tab focus. Every viewer renders the same
-`MM:SS.d` regardless of their local clock.
+- `site_state.expires_at_ms` is the single source of truth.
+- The page is SSR'd at the edge with `serverNowMs`. The client derives its offset from navigation timing, then
+  refines it on every poll: `serverNowMs − receive time` is a lower bound (an edge-cached response can only be
+  older), so the max over a sliding window converges on the true offset.
+- The local clock renders `MM:SS.d` at 20 Hz from that offset.
+- Clients poll `GET /api/state` every **3s**, and every **1.5s when 20s or less remain**. Polling pauses in
+  background tabs.
+- New `battle_events` trigger the shockwave, confetti or screen shake on every screen. Increases in reaction
+  counts become floating emojis, so everyone sees the crowd.
 
-### Payments: the only path that mutates state
+### Fits inside the free D1 quota
+
+| Path            | Cost per request                                                                                     |
+| --------------- | ---------------------------------------------------------------------------------------------------- |
+| `/api/state`    | 1s **Cache API micro-cache per colo**, so most watchers never reach the Worker's D1 call             |
+| D1 reads        | Isolate memo keyed on `updated_at_ms`: a typical poll reads **1 row**; savior, top-3 and log are re-read only after a change |
+| `/api/react`    | Client batches every 5s; the server aggregates per isolate and writes **at most every 5s per isolate** |
+| Payments        | One atomic `db.batch()` per webhook                                                                  |
+
+### Payments: the only path that mutates the clock
 
 ```
-Save modal ──► POST /api/checkout ──► validates + sanitizes ──► Dodo checkout session (metadata)
-                                                                     │
-       Dodo ──► POST /api/webhooks/dodo ◄────────────────────────────┘
-                 │ 1. verify Standard Webhooks HMAC-SHA256 (webhook-id / -timestamp / -signature)
-                 │ 2. reject timestamps outside ±5 minutes (replay protection)
-                 │ 3. re-validate metadata, trust the purchased product ID for the kind
-                 ▼ 4. apply_save_payment / apply_sabotage_payment  (FOR UPDATE, idempotent on payment_id)
-         Supabase Realtime ──► every open browser: clock, spotlight, confetti / shake, battle log
+Save modal ─► POST /api/checkout ─► strict validation + URL allowlist ─► Dodo checkout session (metadata)
+                                                                              │
+   Dodo ─► POST /api/webhooks/dodo ◄──────────────────────────────────────────┘
+            1. Standard Webhooks HMAC-SHA256 via crypto.subtle (webhook-id/-timestamp/-signature)
+            2. ±5 minute timestamp window (replay protection)
+            3. purchased product_id decides save/mega/sabotage; metadata re-validated
+            4. ONE atomic D1 batch:
+               lock-if-expired → INSERT OR IGNORE event (only if unlocked & alive)
+               → every later statement guarded on that new event row existing
 ```
 
-- Client redirects (`/?saved=1`) **never** change state. They only open the share card, which polls until the
-  webhook-applied event appears.
-- `/api/checkout` refuses to create a session when the clock is already dead.
-- **Panic floor:** a sabotage only applies when more than 10s remain, and it clamps to
-  `GREATEST(expires_at − 5 min, now() + 10 s)`.
-- **Lock:** if a webhook arrives when `is_locked` or `expires_at <= now()`, the RPC sets `is_locked = true`,
-  banks the final savior's hold time, and returns `locked` without touching the Immortalized Final Savior.
-  These payments are logged (`[webhook] payment arrived after lock`); refund them from the Dodo dashboard.
+- **Idempotent:** `payment_id UNIQUE` plus `INSERT OR IGNORE`, so a retried webhook changes nothing.
+- **Panic floor:** sabotage applies only when more than 10s remain, and clamps to
+  `MAX(expires − 5 min, now + 10 s)`.
+- **Lock:** a webhook after `00:00` (or `is_locked = 1`) never overwrites the Immortalized Final Savior.
+  It's logged as `payment after lock — refund manually` for you to refund in Dodo.
+- **Never from redirects:** `/?saved=1` only opens the share card, which waits for the webhook-applied event.
+- `/api/checkout` refuses to sell when the clock is dead.
 
 ### URL safety
 
-Profile URLs must be `https://` on `youtube.com`, `youtu.be`, `instagram.com`, `x.com`, `twitter.com` or
-`tiktok.com` (including subdomains), and must match the chosen platform. Credentials, ports, fragments and
-all tracking params are stripped; only YouTube's `v` is kept. Embeds use `youtube-nocookie.com/embed/<id>`
-with an 11-character ID whitelist. Outbound clicks go through `/go/[saviorId]`, which atomically increments
-`clicks` and 302-redirects to the re-validated URL.
+Profile links must be `https://` on `youtube.com`, `youtu.be`, `instagram.com`, `x.com`, `twitter.com` or
+`tiktok.com`, and must match the chosen platform. Credentials, ports, fragments and tracking params are stripped;
+only YouTube's `v` is kept. `/go/[id]` atomically increments `clicks` (D1 `RETURNING`) and 302s to the
+re-validated URL. Creator links carry `rel="noopener noreferrer ugc"`.
 
-### Realtime
+### SEO
 
-| Feature                     | Mechanism                                                           |
-| --------------------------- | ------------------------------------------------------------------- |
-| Clock / stats / spotlight   | Postgres Changes on `site_state`, `saviors`                         |
-| Save / Mega / Sabotage FX   | Postgres Changes `INSERT` on `battle_events` (shockwave, shake, …)  |
-| Live watcher count          | Presence on `dontletitdie-room`                                     |
-| Floating crowd reactions    | Broadcast on `dontletitdie-room` (+ batched counts via `/api/react`) |
-| Safety net                  | `/api/state` poll every 20s while visible                           |
+- `/`, `/rules` and `/savior/[id]` are fully **server-rendered from D1**. Each has semantic HTML with a single
+  `<h1>`, plus a dynamic `<title>`/description, canonical, Open Graph and X `summary_large_image` tags.
+- JSON-LD: `WebApplication` + `FAQPage` on `/`, `ProfilePage` + `Person` on `/savior/[id]`.
+- `/robots.txt` allows `/`, `/rules` and `/savior/`, disallows `/api/` and `/go/`.
+  `/sitemap.xml` is generated from D1 and lists every public savior.
+- The YouTube embed is a **click-to-load facade** (`i.ytimg.com` thumbnail), so the player never affects LCP.
+- **Savior profile pages** (`/savior/[id]`) give every creator a permanent, indexable page to link from bios and
+  video descriptions.
 
 ---
 
 ## 🧹 Moderation
 
-```sql
-update public.saviors       set is_hidden = true where handle = 'badactor';
-update public.battle_events set is_hidden = true where actor_handle = 'badactor';
+```bash
+npx wrangler d1 execute dontletitdie-online-db --remote --command \
+  "UPDATE saviors SET is_hidden = 1 WHERE handle = 'badactor'; UPDATE battle_events SET is_hidden = 1 WHERE actor_handle = 'badactor'"
 ```
 
-Hidden rows disappear from public reads, realtime and `/go/` redirects immediately.
+Hidden rows vanish from the homepage, profile pages, the sitemap and `/go/` redirects. The `/api/state` memo
+refreshes on the next state change, or within seconds as isolates recycle.
 
 ---
 
 ## 📁 Structure
 
 ```
-app/
-  page.tsx                  server-rendered snapshot (live or demo)
-  api/time                  authoritative server clock
-  api/state                 live snapshot for realtime refetches
-  api/checkout              validation + Dodo checkout session
-  api/webhooks/dodo         signature-verified state mutation
-  api/react                 batched reaction counts
-  go/[saviorId]             click tracking + 302
-components/                 Experience (orchestrator), CountdownStage, SaviorSpotlight, HallOfFame,
-                            StatsStrip, BattleLog, Save/Sabotage/Share/Rules modals, Ambient, Header
-lib/                        clock store, validation, webhook verification, Dodo client, audio synth, demo data
-supabase/schema.sql         complete database
+migrations/0001_init.sql        D1 schema
+wrangler.toml                   Pages config + D1 binding (DB)
+src/pages/index.astro           SSR homepage (React island + static FAQ)
+src/pages/rules.astro           rules page
+src/pages/savior/[id].astro     programmatic creator profile pages
+src/pages/robots.txt.ts         robots
+src/pages/sitemap.xml.ts        dynamic sitemap from D1
+src/pages/api/state.ts          live state (edge micro-cached)
+src/pages/api/checkout.ts       validation + Dodo checkout session
+src/pages/api/react.ts          batched crowd reactions
+src/pages/api/webhooks/dodo.ts  signature-verified, atomic state mutation
+src/pages/go/[id].ts            click tracking + 302
+src/lib/db.ts                   all D1 queries and payment batches
+src/lib/webhook.ts              Standard Webhooks verify (Web Crypto)
+src/components/                 Experience (orchestrator), CountdownStage, SaviorSpotlight, HallOfFame,
+                                StatsStrip, BattleLog, Save/Sabotage/Share modals, YouTubeFacade, …
 ```
 
 ## Scripts
 
-```bash
-npm run dev        # local dev
-npx tsc --noEmit   # type-check
-npm run build      # production build
-npm start          # serve the build
-```
+| Command                     | What it does                                         |
+| --------------------------- | ---------------------------------------------------- |
+| `npm run dev`               | Astro dev server (Demo Mode unless keys are set)     |
+| `npx astro check`           | type-check `.astro` + `.ts(x)`                       |
+| `npm run build`             | production build → `dist/`                           |
+| `npm run preview`           | serve `dist/` on the real Workers runtime (wrangler) |
+| `npm run db:migrate:local`  | apply the migration to the local D1                  |
+| `npm run db:migrate:remote` | apply the migration to production D1                 |
+| `npm run deploy`            | build + `wrangler pages deploy`                      |
 
-Purchases are digital, ephemeral spotlight placements. Publish clear terms and a refund policy before you
-go live.
+To test live mode locally: copy `.dev.vars.example` to `.dev.vars`, fill in test-mode Dodo values, run
+`npm run db:migrate:local`, then `npm run build && npm run preview`.
+
+Spotlight placements are digital and ephemeral. Publish clear terms and a refund policy before you go live.

@@ -1,0 +1,71 @@
+---
+import "@/styles/global.css";
+import { getConfig } from "@/lib/config";
+import { DEFAULT_DESCRIPTION, SITE_NAME, ldJson } from "@/lib/seo";
+
+interface Props {
+  title: string;
+  description?: string;
+  path?: string;
+  ogImage?: string;
+  ogType?: "website" | "profile" | "article";
+  jsonLd?: unknown[];
+  noindex?: boolean;
+}
+
+const { appUrl } = getConfig(Astro.locals);
+const {
+  title,
+  description = DEFAULT_DESCRIPTION,
+  path = Astro.url.pathname,
+  ogImage = `${appUrl}/og.png`,
+  ogType = "website",
+  jsonLd = [],
+  noindex = false,
+} = Astro.props;
+const canonical = `${appUrl}${path === "/" ? "/" : path.replace(/\/+$/, "")}`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta name="theme-color" content="#05070D" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="dontletitdie.online — the internet's 60-minute clock" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@800&family=Space+Grotesk:wght@500;700&display=swap"
+    />
+
+    {jsonLd.map((d) => <script type="application/ld+json" set:html={ldJson(d)} />)}
+  </head>
+  <body class="min-h-dvh bg-obsidian font-sans text-slate-200 antialiased">
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-black">
+      Skip to content
+    </a>
+    <slot />
+  </body>
+</html>

@@ -1,0 +1,240 @@
+import { Crown, Loader2, Lock, RotateCcw } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import type { Platform, Savior } from "@/lib/types";
+import { extractYouTubeId, LIMITS, validateCheckout, type SaveInput } from "@/lib/validate";
+import Modal from "./Modal";
+import { PLATFORM_META } from "./platform";
+import PlatformPicker from "./PlatformPicker";
+import { SaviorCard } from "./SaviorSpotlight";
+
+export default function SaveModal({
+  open,
+  onClose,
+  initialTier,
+  demo,
+  onDemoSubmit,
+}: {
+  open: boolean;
+  onClose: () => void;
+  initialTier: "save" | "mega";
+  demo: boolean;
+  onDemoSubmit: (input: SaveInput) => void;
+}) {
+  const [tier, setTier] = useState<"save" | "mega">(initialTier);
+  const [platform, setPlatform] = useState<Platform>("youtube");
+  const [name, setName] = useState("");
+  const [handle, setHandle] = useState("");
+  const [message, setMessage] = useState("");
+  const [profileUrl, setProfileUrl] = useState("");
+  const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [error, setError] = useState<{ msg: string; field?: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setTier(initialTier);
+      setError(null);
+      setBusy(false);
+    }
+  }, [open, initialTier]);
+
+  const ytId = useMemo(() => extractYouTubeId(youtubeUrl), [youtubeUrl]);
+
+  const preview: Savior = {
+    id: "preview",
+    name: name.trim(),
+    handle: handle.replace(/^@+/, "").trim(),
+    platform,
+    profile_url: profileUrl,
+    youtube_video_id: ytId,
+    message: message.trim(),
+    is_mega: tier === "mega",
+    paid_cents: tier === "mega" ? 1000 : 200,
+    saved_with_sec: 0,
+    claimed_at_ms: 0,
+    dethroned_at_ms: null,
+    held_seconds: 0,
+    clicks: 0,
+  };
+
+  async function submit(e: React.SyntheticEvent) {
+    e.preventDefault();
+    const parsed = validateCheckout({ kind: tier, name, handle, platform, message, profileUrl, youtubeUrl });
+    if (!parsed.ok) {
+      setError({ msg: parsed.error, field: parsed.field });
+      return;
+    }
+    setError(null);
+    if (demo) {
+      onDemoSubmit(parsed.data as SaveInput);
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: tier, name, handle, platform, message, profileUrl, youtubeUrl }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      if (!res.ok || !json.url) throw new Error(json.error || "Checkout failed. Try again.");
+      window.location.href = json.url;
+    } catch (err) {
+      setError({ msg: err instanceof Error ? err.message : "Checkout failed." });
+      setBusy(false);
+    }
+  }
+
+  const fieldErr = (f: string) => (error?.field === f ? "border-red-400/70 focus:border-red-400" : "");
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={tier === "mega" ? "Claim the gold crown" : "Reset the clock"}
+      eyebrow={tier === "mega" ? "👑 Mega Savior · $10" : "🛡️ Standard Save · $2"}
+      accent={tier === "mega" ? "gold" : "emerald"}
+      wide
+    >
+      <div className="grid gap-6 md:grid-cols-[1.1fr_1fr]">
+        <form onSubmit={submit} className="space-y-4">
+          {/* Tier toggle */}
+          <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-black/30 p-1.5">
+            {(["save", "mega"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTier(t)}
+                className={`rounded-xl px-3 py-2.5 text-left transition ${
+                  tier === t
+                    ? t === "mega"
+                      ? "bg-amber-400/15 ring-1 ring-amber-300/60"
+                      : "bg-emerald-500/15 ring-1 ring-emerald-400/60"
+                    : "hover:bg-white/5"
+                }`}
+              >
+                <div className="flex items-center gap-1.5 font-display text-sm font-bold text-white">
+                  {t === "mega" ? <Crown className="h-4 w-4 text-amber-300" /> : <RotateCcw className="h-4 w-4 text-emerald-300" />}
+                  {t === "mega" ? "Mega Savior" : "Standard"}
+                  <span className="ml-auto font-mono text-sm">{t === "mega" ? "$10" : "$2"}</span>
+                </div>
+                <div className="mt-0.5 text-[11px] text-slate-400">
+                  {t === "mega" ? "Reset + gold crown + shimmer frame" : "Reset to 60:00 + spotlight"}
+                </div>
+              </button>
+            ))}
+          </div>
+
+          <div>
+            <span className="label">Platform</span>
+            <PlatformPicker value={platform} onChange={setPlatform} />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="label">Name</span>
+              <input
+                className={`field ${fieldErr("name")}`}
+                value={name}
+                maxLength={LIMITS.name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Nova Reyes"
+                autoComplete="name"
+              />
+            </label>
+            <label className="block">
+              <span className="label">@handle</span>
+              <input
+                className={`field ${fieldErr("handle")}`}
+                value={handle}
+                maxLength={LIMITS.handle + 1}
+                onChange={(e) => setHandle(e.target.value)}
+                placeholder="@novaplays"
+                autoCapitalize="off"
+                autoCorrect="off"
+                spellCheck={false}
+              />
+            </label>
+          </div>
+
+          <label className="block">
+            <span className="label flex justify-between">
+              <span>1-line message</span>
+              <span className="font-mono normal-case tracking-normal text-slate-500">
+                {message.length}/{LIMITS.message}
+              </span>
+            </span>
+            <input
+              className={`field ${fieldErr("message")}`}
+              value={message}
+              maxLength={LIMITS.message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Say something to the whole internet"
+            />
+          </label>
+
+          <label className="block">
+            <span className="label">Profile URL</span>
+            <input
+              className={`field ${fieldErr("profileUrl")}`}
+              value={profileUrl}
+              onChange={(e) => setProfileUrl(e.target.value)}
+              placeholder={PLATFORM_META[platform].placeholder}
+              inputMode="url"
+              autoCapitalize="off"
+              spellCheck={false}
+            />
+          </label>
+
+          <label className="block">
+            <span className="label">YouTube video / Shorts URL · optional</span>
+            <input
+              className={`field ${fieldErr("youtubeUrl")}`}
+              value={youtubeUrl}
+              onChange={(e) => setYoutubeUrl(e.target.value)}
+              placeholder="https://youtube.com/shorts/…"
+              inputMode="url"
+              autoCapitalize="off"
+              spellCheck={false}
+            />
+            {youtubeUrl && (
+              <span className={`mt-1 block text-[11px] ${ytId ? "text-emerald-400" : "text-amber-400"}`}>
+                {ytId ? `✓ Embeds video ${ytId}` : "Paste a youtube.com or youtu.be video link"}
+              </span>
+            )}
+          </label>
+
+          {error && (
+            <p className="rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm text-red-200">{error.msg}</p>
+          )}
+
+          <button
+            type="submit"
+            disabled={busy}
+            className={`arcade ${tier === "mega" ? "arcade-gold" : "arcade-emerald"} h-14 w-full text-lg`}
+          >
+            {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : tier === "mega" ? <Crown className="h-5 w-5" /> : <RotateCcw className="h-5 w-5" />}
+            {busy ? "Opening checkout…" : demo ? `Simulate ${tier === "mega" ? "$10" : "$2"} save` : `Pay ${tier === "mega" ? "$10" : "$2"} & save`}
+          </button>
+          <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-slate-500">
+            <Lock className="h-3 w-3" />
+            {demo
+              ? "Demo mode — no real payment is taken."
+              : "Secure checkout by Dodo Payments · cards, Apple Pay, Google Pay · tax handled"}
+          </p>
+        </form>
+
+        <div>
+          <span className="label">Live preview</span>
+          <div className="pointer-events-none md:sticky md:top-0">
+            <SaviorCard savior={preview} preview />
+          </div>
+          <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+            Your card owns the homepage until someone else saves. If the clock hits zero while you hold it, you are
+            immortalized as the Final Savior — forever.
+          </p>
+        </div>
+      </div>
+    </Modal>
+  );
+}

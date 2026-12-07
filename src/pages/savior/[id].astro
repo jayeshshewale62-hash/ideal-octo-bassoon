@@ -1,0 +1,187 @@
+---
+import Backdrop from "@/components/Backdrop.astro";
+import { PlatformBadge } from "@/components/platform";
+import { Avatar } from "@/components/SaviorSpotlight";
+import SiteFooter from "@/components/SiteFooter.astro";
+import SiteHeader from "@/components/SiteHeader.astro";
+import YouTubeFacade from "@/components/YouTubeFacade";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { getConfig } from "@/lib/config";
+import { getSavior } from "@/lib/db";
+import { buildDemoSnapshot, demoSavior } from "@/lib/demo";
+import { formatCount, formatDuration, formatMMSS, formatUSD } from "@/lib/format";
+import { PLATFORM_LABEL } from "@/lib/platforms";
+import { profileJsonLd } from "@/lib/seo";
+import type { Savior } from "@/lib/types";
+
+const cfg = getConfig(Astro.locals);
+const id = String(Astro.params.id ?? "").slice(0, 64);
+const now = Date.now();
+
+let data: { savior: Savior; isCurrent: boolean; expiresAtMs: number; locked: boolean } | null = null;
+if (cfg.demo) {
+  const s = demoSavior(id);
+  if (s) {
+    const snap = buildDemoSnapshot(now);
+    data = { savior: s, isCurrent: s.id === snap.currentSavior?.id, expiresAtMs: snap.siteState.expires_at_ms, locked: false };
+  }
+} else if (/^[A-Za-z0-9-]{1,64}$/.test(id)) {
+  data = await getSavior(cfg.db!, id);
+}
+
+if (!data) {
+  Astro.response.status = 404;
+}
+Astro.response.headers.set("Cache-Control", data ? "public, max-age=30, s-maxage=60" : "no-store");
+
+const s = data?.savior;
+const holding = !!data && data.isCurrent && !data.locked && data.expiresAtMs > now;
+const finalSavior = !!data && data.isCurrent && (data.locked || data.expiresAtMs <= now);
+const heldSec = s
+  ? holding
+    ? Math.floor((now - s.claimed_at_ms) / 1000)
+    : finalSavior
+      ? Math.floor((Math.min(data!.expiresAtMs, now) - s.claimed_at_ms) / 1000)
+      : s.held_seconds
+  : 0;
+const claimedDate = s ? new Date(s.claimed_at_ms) : null;
+const title = s
+  ? `${s.name} (@${s.handle}) — ${finalSavior ? "Immortalized Final Savior" : s.is_mega ? "Mega Savior" : "Savior"} of dontletitdie.online`
+  : "Savior not found — dontletitdie.online";
+const description = s
+  ? `${s.name} (@${s.handle}) on ${PLATFORM_LABEL[s.platform]} saved the internet's 60-minute clock with ${formatMMSS(s.saved_with_sec)} left and held the spotlight for ${formatDuration(heldSec)}${s.message ? `: “${s.message}”` : "."}`
+  : "This savior profile doesn't exist or was removed.";
+const shareUrl = s ? `${cfg.appUrl}/savior/${s.id}` : cfg.appUrl;
+const tweet = s
+  ? `https://x.com/intent/post?text=${encodeURIComponent(`I saved the internet's 60-minute clock 💣 @${s.handle} on dontletitdie.online`)}&url=${encodeURIComponent(shareUrl)}`
+  : "";
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  path={`/savior/${id}`}
+  ogType="profile"
+  noindex={!s}
+  jsonLd={s ? [profileJsonLd(cfg.appUrl, s)] : []}
+>
+  <Backdrop tone={s?.is_mega || finalSavior ? "gold" : "emerald"} />
+  <SiteHeader />
+  <main id="main" class="relative z-10 mx-auto max-w-3xl px-3 pt-8 sm:px-6 sm:pt-14">
+    {
+      !s ? (
+        <section class="glass rounded-3xl p-10 text-center">
+          <div class="text-5xl">🫥</div>
+          <h1 class="mt-4 font-display text-3xl font-bold tracking-tightest text-white">Savior not found</h1>
+          <p class="mt-2 text-slate-400">This profile doesn't exist or was removed by moderation.</p>
+          <a href="/" class="arcade arcade-emerald mt-6 h-12 px-6 text-sm">See who owns the clock now</a>
+        </section>
+      ) : (
+        <article itemscope itemtype="https://schema.org/Person" class={s.is_mega || finalSavior ? "gold-frame rounded-3xl" : ""}>
+          <div class={`relative overflow-hidden rounded-[22px] p-5 sm:p-8 ${s.is_mega || finalSavior ? "bg-[#0b0d14]/95" : "glass"}`}>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <span class={`font-mono text-[11px] uppercase tracking-[0.22em] ${s.is_mega || finalSavior ? "gold-text" : "text-emerald-300"}`}>
+                {finalSavior ? "👑 Immortalized Final Savior" : holding ? "● Holding the spotlight now" : s.is_mega ? "👑 Mega Savior" : "🛡️ Savior"}
+              </span>
+              <PlatformBadge platform={s.platform} size="md" />
+            </div>
+
+            <header class="mt-6 flex items-center gap-4">
+              <Avatar savior={s} size={76} />
+              <div class="min-w-0">
+                <h1 class="font-display text-3xl font-bold tracking-tightest text-white sm:text-4xl" itemprop="name">{s.name}</h1>
+                <p class="font-mono text-base font-extrabold text-slate-400" itemprop="alternateName">@{s.handle}</p>
+              </div>
+            </header>
+
+            {s.message && (
+              <blockquote class={`mt-6 border-l-2 pl-4 font-display text-xl font-bold leading-snug text-white sm:text-2xl ${s.is_mega || finalSavior ? "border-amber-300/70" : "border-emerald-400/70"}`} itemprop="description">
+                “{s.message}”
+              </blockquote>
+            )}
+
+            <dl class="mt-7 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div class="rounded-2xl border border-white/10 bg-black/30 p-3.5">
+                <dt class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">{holding ? "Holding for" : "Survived"}</dt>
+                <dd class="mt-1 font-mono text-xl font-extrabold tabular-nums text-white" data-hold={holding ? s.claimed_at_ms : undefined}>
+                  {formatDuration(heldSec)}
+                </dd>
+              </div>
+              <div class="rounded-2xl border border-white/10 bg-black/30 p-3.5">
+                <dt class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Saved with</dt>
+                <dd class="mt-1 font-mono text-xl font-extrabold tabular-nums text-white">{formatMMSS(s.saved_with_sec)} left</dd>
+              </div>
+              <div class="rounded-2xl border border-white/10 bg-black/30 p-3.5">
+                <dt class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Clicks earned</dt>
+                <dd class="mt-1 font-mono text-xl font-extrabold tabular-nums text-white">{formatCount(s.clicks)}</dd>
+              </div>
+              <div class="rounded-2xl border border-white/10 bg-black/30 p-3.5">
+                <dt class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Badge</dt>
+                <dd class={`mt-1 font-mono text-xl font-extrabold ${s.is_mega ? "gold-text" : "text-emerald-300"}`}>{s.is_mega ? "MEGA" : "SAVIOR"}</dd>
+              </div>
+            </dl>
+
+            <p class="mt-4 text-xs text-slate-500">
+              Claimed the clock on <time datetime={claimedDate!.toISOString()}>{claimedDate!.toUTCString().replace(" GMT", " UTC")}</time>
+              · paid {formatUSD(s.paid_cents)}
+            </p>
+
+            {s.youtube_video_id && (
+              <section class="mt-6" aria-label="Featured video">
+                <YouTubeFacade client:visible videoId={s.youtube_video_id} title={`${s.name} on YouTube`} />
+              </section>
+            )}
+
+            <div class="mt-7 grid gap-2.5 sm:grid-cols-3">
+              <a
+                href={`/go/${s.id}`}
+                target="_blank"
+                rel="noopener noreferrer ugc"
+                itemprop="sameAs"
+                class="arcade arcade-emerald h-12 rounded-xl text-sm normal-case tracking-normal"
+              >
+                Visit on {PLATFORM_LABEL[s.platform]} ↗
+              </a>
+              <a href={tweet} target="_blank" rel="noopener noreferrer" class="inline-flex h-12 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-sm font-semibold text-white hover:bg-white/[0.12]">
+                Share on X
+              </a>
+              <button
+                type="button"
+                data-copy={shareUrl}
+                class="inline-flex h-12 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-sm font-semibold text-white hover:bg-white/[0.12]"
+              >
+                Copy profile link
+              </button>
+            </div>
+          </div>
+        </article>
+      )
+    }
+
+    <section class="mt-10 text-center" aria-label="Call to action">
+      <h2 class="font-display text-2xl font-bold tracking-tightest text-white">Want your own spotlight?</h2>
+      <p class="mt-1 text-sm text-slate-400">Reset the internet's clock to 60:00 and this page could be yours.</p>
+      <a href="/" class="arcade arcade-emerald mt-5 h-14 px-7 text-base">Save the clock — $2</a>
+    </section>
+  </main>
+  <SiteFooter />
+
+  <script>
+    import { formatDuration } from "@/lib/format";
+    const el = document.querySelector<HTMLElement>("[data-hold]");
+    if (el) {
+      const claimed = Number(el.dataset.hold);
+      setInterval(() => (el.textContent = formatDuration((Date.now() - claimed) / 1000)), 1000);
+    }
+    document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((b) =>
+      b.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(b.dataset.copy || location.href);
+          const t = b.textContent;
+          b.textContent = "Copied!";
+          setTimeout(() => (b.textContent = t), 1600);
+        } catch {}
+      }),
+    );
+  </script>
+</BaseLayout>

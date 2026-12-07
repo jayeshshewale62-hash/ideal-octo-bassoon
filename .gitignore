@@ -1,10 +1,10 @@
 node_modules
-.next
-out
-.vercel
-*.tsbuildinfo
+dist
+.astro
+.wrangler
+.dev.vars
 .env
-.env.local
-.env*.local
+.env.*
+!.dev.vars.example
 .DS_Store
 npm-debug.log*

@@ -1,0 +1,70 @@
+---
+import Backdrop from "@/components/Backdrop.astro";
+import SiteFooter from "@/components/SiteFooter.astro";
+import SiteHeader from "@/components/SiteHeader.astro";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+
+Astro.response.headers.set("Cache-Control", "public, max-age=300, s-maxage=3600");
+
+const rules = [
+  ["⏱️", "One global clock", "Everyone on earth sees the same countdown, synced to the server to the tenth of a second. It never runs longer than 60:00."],
+  ["🛡️", "$2 — Reset to 60:00", "Resets the clock to a full 60:00 and puts your name, @handle, message, profile link and optional YouTube video in the homepage spotlight until someone else saves."],
+  ["👑", "$10 — Mega Savior", "The same reset, plus a gold crown, an animated gold frame and a gold entry in the battle log."],
+  ["💀", "$1 — Sabotage", "Shaves 5:00 off the clock and shakes every screen. The 10-second panic floor means it can never push the clock below 00:10."],
+  ["🏆", "Hall of Fame", "Ranks the longest anyone has held the spotlight before being dethroned. Beat the #1 record and you're a legend."],
+  ["🔒", "If it hits 00:00", "The site locks forever. The last savior is immortalized as the Final Savior. No more saves or sabotages, ever."],
+];
+---
+
+<BaseLayout
+  title="Rules — How the 60-Minute Clock Works | dontletitdie.online"
+  description="The rules of dontletitdie.online: $2 resets the internet's clock to 60:00, $10 claims the gold Mega Savior crown, $1 sabotages 5 minutes off with a 10-second panic floor. If it hits zero it locks forever."
+  path="/rules"
+>
+  <Backdrop />
+  <SiteHeader />
+  <main id="main" class="relative z-10 mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-16">
+    <article class="prose-vault">
+      <p class="font-mono text-[11px] uppercase tracking-[0.24em] text-emerald-300">The rules</p>
+      <h1 class="mt-2 font-display text-4xl font-bold tracking-tightest text-white sm:text-5xl">How the 60-minute clock works</h1>
+      <p class="!mt-4 text-lg text-slate-300">
+        One clock. The whole internet. Keep it alive, take the spotlight, or push it toward the edge.
+      </p>
+
+      <ul class="!mt-8 !list-none space-y-2.5 !pl-0">
+        {
+          rules.map(([icon, title, body]) => (
+            <li class="glass flex gap-4 rounded-2xl p-4 sm:p-5">
+              <span class="text-3xl leading-none" aria-hidden="true">{icon}</span>
+              <div>
+                <h2 class="!mt-0 font-display !text-lg font-bold tracking-tight text-white">{title}</h2>
+                <p class="!mt-1 !text-sm !text-slate-400">{body}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+
+      <h2>Fair play &amp; payments</h2>
+      <ul>
+        <li>The clock only changes after a <strong>cryptographically verified</strong> payment confirmation from Dodo Payments reaches our server. Returning from checkout never changes anything on its own.</li>
+        <li>Every payment applies <strong>exactly once</strong>, even if the confirmation is retried.</li>
+        <li>Dodo Payments is the Merchant of Record: global cards, Apple Pay and Google Pay, with VAT and sales tax handled.</li>
+        <li>Spotlight placements are digital and ephemeral, and are non-refundable once applied. Payments that arrive after the clock has locked are refunded.</li>
+      </ul>
+
+      <h2>Content rules</h2>
+      <ul>
+        <li>Profile links must be <strong>https://</strong> links to YouTube, Instagram, X or TikTok. Tracking parameters are removed.</li>
+        <li>Names, handles and messages are length-limited. Hate, harassment, scams and adult content are removed and the spotlight is hidden.</li>
+        <li>Creator links are user-generated and marked <code>rel="ugc"</code>.</li>
+      </ul>
+
+      <div class="!mt-10 flex flex-wrap gap-3">
+        <a href="/" class="arcade arcade-emerald h-14 px-6 text-base">Save the clock — $2</a>
+        <a href="/#faq" class="inline-flex h-14 items-center rounded-2xl border border-white/15 bg-white/5 px-6 text-sm font-semibold text-white hover:bg-white/10">Read the FAQ</a>
+      </div>
+    </article>
+  </main>
+  <SiteFooter />
+</BaseLayout>
