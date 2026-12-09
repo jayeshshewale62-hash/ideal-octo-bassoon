@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { getConfig, json } from "@/lib/config";
-import { createCheckoutSession } from "@/lib/dodo";
+import { createCheckoutSession, DodoError } from "@/lib/dodo";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
 import { validateCheckout } from "@/lib/validate";
 
@@ -57,6 +57,13 @@ export const POST: APIRoute = async ({ locals, request }) => {
     return json({ url: checkoutUrl });
   } catch (err) {
     console.error("[checkout]", err);
-    return json({ error: "Payment provider unavailable. Try again in a moment." }, { status: 502 });
+    // Show the provider's status and reason (never our key) so a misconfiguration is visible.
+    const why =
+      err instanceof DodoError
+        ? ` (Dodo ${cfg.dodo.environment} ${err.status}${err.detail ? `: ${err.detail.slice(0, 160)}` : ""})`
+        : err instanceof Error
+          ? ` (${err.name}: ${err.message.slice(0, 120)})`
+          : "";
+    return json({ error: `Payment provider error. Try again in a moment.${why}` }, { status: 502 });
   }
 };

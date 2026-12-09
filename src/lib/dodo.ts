@@ -19,6 +19,15 @@ export function kindForProductId(cfg: AppConfig, productId: string | undefined |
  * Creates a hosted Dodo Payments checkout session (cards, Apple Pay, Google Pay; Dodo is the
  * Merchant of Record and handles global VAT / sales tax). Metadata values must be strings.
  */
+export class DodoError extends Error {
+  constructor(
+    readonly status: number,
+    readonly detail: string,
+  ) {
+    super(`Dodo checkout failed (${status}): ${detail}`);
+  }
+}
+
 export async function createCheckoutSession(
   cfg: AppConfig,
   opts: { kind: CheckoutKind; returnUrl: string; metadata: Record<string, string> },
@@ -35,7 +44,12 @@ export async function createCheckoutSession(
   });
   if (!res.ok) {
     const text = await res.text().catch(() => "");
-    throw new Error(`Dodo checkout failed (${res.status}): ${text.slice(0, 300)}`);
+    let detail = text.slice(0, 200);
+    try {
+      const j = JSON.parse(text) as { message?: string; code?: string; error?: string };
+      detail = [j.code, j.message || j.error].filter(Boolean).join(": ") || detail;
+    } catch {}
+    throw new DodoError(res.status, detail.replace(/\s+/g, " ").trim());
   }
   const data = (await res.json()) as { checkout_url?: string; payment_link?: string };
   const checkoutUrl = data.checkout_url || data.payment_link;

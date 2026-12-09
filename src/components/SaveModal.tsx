@@ -77,7 +77,7 @@ export default function SaveModal({
         body: JSON.stringify({ kind: tier, name, handle, platform, message, profileUrl, youtubeUrl }),
       });
       const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!res.ok || !json.url) throw new Error(json.error || "Checkout failed. Try again.");
+      if (!res.ok || !json.url) throw new Error(json.error || `Checkout failed (HTTP ${res.status}). Try again.`);
       window.location.href = json.url;
     } catch (err) {
       setError({ msg: err instanceof Error ? err.message : "Checkout failed." });

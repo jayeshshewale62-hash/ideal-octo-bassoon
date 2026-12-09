@@ -43,7 +43,7 @@ export default function SabotageModal({
         body: JSON.stringify({ kind: "sabotage", handle, platform, message }),
       });
       const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!res.ok || !json.url) throw new Error(json.error || "Checkout failed.");
+      if (!res.ok || !json.url) throw new Error(json.error || `Checkout failed (HTTP ${res.status}).`);
       window.location.href = json.url;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Checkout failed.");
