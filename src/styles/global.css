@@ -56,8 +56,15 @@ body {
 
   /* ── Tactile arcade buttons ────────────────────────── */
   .arcade {
-    @apply relative isolate inline-flex select-none items-center justify-center gap-2 overflow-hidden rounded-2xl font-display font-extrabold uppercase tracking-tightest text-white transition-[transform,box-shadow,filter] duration-100 ease-out;
-    @apply hover:-translate-y-0.5 active:translate-y-[2px] disabled:pointer-events-none disabled:opacity-40 disabled:grayscale;
+    @apply relative isolate inline-flex select-none items-center justify-center gap-2 overflow-hidden rounded-2xl font-display font-extrabold uppercase tracking-tightest transition-[transform,box-shadow,filter,opacity] duration-100 ease-out;
+  }
+  .arcade:not(:disabled) {
+    @apply hover:-translate-y-0.5 active:translate-y-[2px];
+  }
+  /* Disabled (e.g. "Starting soon"): every variant keeps its own colours at half
+     strength, so the row reads as one consistent, still-legible set. */
+  .arcade:disabled {
+    @apply cursor-not-allowed opacity-50;
   }
   .arcade::after {
     /* inner gloss highlight */
@@ -69,66 +76,93 @@ body {
     pointer-events: none;
     z-index: -1;
   }
+
+  /* Primary: bright emerald with dark, high-contrast text. */
   .arcade-emerald {
-    background: linear-gradient(180deg, #34d399 0%, #10b981 45%, #059669 100%);
+    background: linear-gradient(180deg, #6ee7b7 0%, #34d399 42%, #10b981 100%);
+    @apply text-slate-950;
     box-shadow:
-      0 6px 0 0 #065f46,
-      0 14px 30px -6px rgba(16, 185, 129, 0.6),
-      inset 0 1px 0 rgba(255, 255, 255, 0.5);
-    text-shadow: 0 1px 0 rgba(6, 78, 59, 0.6);
+      0 6px 0 0 #047857,
+      0 12px 32px -8px rgba(52, 211, 153, 0.65),
+      0 0 0 1px rgba(167, 243, 208, 0.45) inset,
+      inset 0 1px 0 rgba(255, 255, 255, 0.6);
   }
-  .arcade-emerald:hover {
+  .arcade-emerald:not(:disabled):hover {
     box-shadow:
-      0 8px 0 0 #065f46,
-      0 20px 40px -6px rgba(16, 185, 129, 0.75),
-      inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      0 8px 0 0 #047857,
+      0 18px 44px -8px rgba(52, 211, 153, 0.8),
+      0 0 0 1px rgba(167, 243, 208, 0.55) inset,
+      inset 0 1px 0 rgba(255, 255, 255, 0.6);
   }
-  .arcade-emerald:active {
+  .arcade-emerald:not(:disabled):active {
     box-shadow:
-      0 2px 0 0 #065f46,
-      0 6px 16px -6px rgba(16, 185, 129, 0.6),
-      inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      0 2px 0 0 #047857,
+      0 6px 16px -6px rgba(52, 211, 153, 0.6),
+      inset 0 1px 0 rgba(255, 255, 255, 0.6);
   }
+  .arcade-emerald:disabled {
+    box-shadow:
+      0 6px 0 0 #047857,
+      inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+
+  /* Sabotage: clear crimson with white text. */
   .arcade-crimson {
-    background: linear-gradient(180deg, #f87171 0%, #ef4444 45%, #b91c1c 100%);
+    background: linear-gradient(180deg, #f87171 0%, #dc2626 50%, #b91c1c 100%);
+    @apply text-white;
     box-shadow:
       0 6px 0 0 #7f1d1d,
-      0 14px 30px -6px rgba(239, 68, 68, 0.55),
+      0 12px 30px -8px rgba(239, 68, 68, 0.55),
+      0 0 0 1px rgba(254, 202, 202, 0.3) inset,
       inset 0 1px 0 rgba(255, 255, 255, 0.45);
-    text-shadow: 0 1px 0 rgba(127, 29, 29, 0.6);
+    text-shadow: 0 1px 1px rgba(69, 10, 10, 0.55);
   }
-  .arcade-crimson:hover {
+  .arcade-crimson:not(:disabled):hover {
     box-shadow:
       0 8px 0 0 #7f1d1d,
-      0 20px 40px -6px rgba(239, 68, 68, 0.7),
+      0 18px 40px -8px rgba(239, 68, 68, 0.7),
+      0 0 0 1px rgba(254, 202, 202, 0.4) inset,
       inset 0 1px 0 rgba(255, 255, 255, 0.45);
   }
-  .arcade-crimson:active {
+  .arcade-crimson:not(:disabled):active {
     box-shadow:
       0 2px 0 0 #7f1d1d,
       0 6px 16px -6px rgba(239, 68, 68, 0.55),
       inset 0 1px 0 rgba(255, 255, 255, 0.45);
   }
+  .arcade-crimson:disabled {
+    box-shadow:
+      0 6px 0 0 #7f1d1d,
+      inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+
+  /* Mega: rich amber/gold with dark brown text. */
   .arcade-gold {
-    background: linear-gradient(180deg, #fde68a 0%, #fbbf24 40%, #d97706 100%);
-    color: #3b2300;
+    background: linear-gradient(180deg, #fde68a 0%, #fbbf24 42%, #f59e0b 100%);
+    color: #2a1700;
     box-shadow:
       0 6px 0 0 #92400e,
-      0 14px 30px -6px rgba(251, 191, 36, 0.55),
-      inset 0 1px 0 rgba(255, 255, 255, 0.7);
-    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+      0 12px 30px -8px rgba(251, 191, 36, 0.55),
+      0 0 0 1px rgba(254, 243, 199, 0.55) inset,
+      inset 0 1px 0 rgba(255, 255, 255, 0.75);
   }
-  .arcade-gold:hover {
+  .arcade-gold:not(:disabled):hover {
     box-shadow:
       0 8px 0 0 #92400e,
-      0 20px 40px -6px rgba(251, 191, 36, 0.7),
-      inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      0 18px 40px -8px rgba(251, 191, 36, 0.7),
+      0 0 0 1px rgba(254, 243, 199, 0.65) inset,
+      inset 0 1px 0 rgba(255, 255, 255, 0.75);
   }
-  .arcade-gold:active {
+  .arcade-gold:not(:disabled):active {
     box-shadow:
       0 2px 0 0 #92400e,
       0 6px 16px -6px rgba(251, 191, 36, 0.55),
-      inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  }
+  .arcade-gold:disabled {
+    box-shadow:
+      0 6px 0 0 #92400e,
+      inset 0 1px 0 rgba(255, 255, 255, 0.75);
   }
 
   /* ── Animated metallic gold border (Mega Savior) ───── */
