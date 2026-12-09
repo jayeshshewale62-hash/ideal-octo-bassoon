@@ -8,22 +8,35 @@ const STATUS: Record<ClockStatus, { label: string; cls: string; dot: string }> =
   locked: { label: "LOCKED FOREVER", cls: "border-amber-300/50 bg-amber-300/10 text-amber-200", dot: "bg-amber-300" },
 };
 
+/** The dontletitdie.online mark: a bomb whose face is a clock one tick before midnight. Mirrors public/logo.svg. */
 export function BombLogo({ className = "h-7 w-7" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden>
+    <svg viewBox="0 0 64 64" className={className} aria-hidden>
       <defs>
-        <radialGradient id="bomb-g" cx="35%" cy="35%" r="70%">
-          <stop offset="0" stopColor="#475569" />
+        <radialGradient id="dlid-body" cx="36%" cy="30%" r="78%">
+          <stop offset="0" stopColor="#334155" />
+          <stop offset=".55" stopColor="#0f172a" />
           <stop offset="1" stopColor="#020617" />
         </radialGradient>
+        <radialGradient id="dlid-spark" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stopColor="#fff7d6" />
+          <stop offset=".45" stopColor="#fbbf24" />
+          <stop offset="1" stopColor="#f97316" stopOpacity="0" />
+        </radialGradient>
       </defs>
-      <circle cx="14" cy="18" r="10.5" fill="url(#bomb-g)" stroke="rgba(255,255,255,.18)" />
-      <rect x="18.5" y="6.5" width="5" height="4" rx="1" transform="rotate(40 21 8.5)" fill="#64748b" />
-      <path d="M23 6c1.5-2 3.5-2.2 4.8-1" stroke="#cbd5e1" strokeWidth="1.4" fill="none" strokeLinecap="round" />
-      <circle cx="28" cy="4.6" r="2.2" fill="#fbbf24">
-        <animate attributeName="r" values="1.6;2.6;1.6" dur="0.6s" repeatCount="indefinite" />
+      <path d="M43 15.5c2-4.5 6.5-6.5 10-4.8" fill="none" stroke="#cbd5e1" strokeWidth="2.6" strokeLinecap="round" />
+      <circle cx="54.5" cy="9.5" r="8.5" fill="url(#dlid-spark)">
+        <animate attributeName="r" values="7;9.5;7" dur="0.6s" repeatCount="indefinite" />
       </circle>
-      <circle cx="10.5" cy="14" r="2.6" fill="#fff" opacity=".22" />
+      <path d="M54.5 3.2l1.5 4.6 4.6 1.6-4.6 1.6-1.5 4.6-1.6-4.6-4.6-1.6 4.6-1.6z" fill="#fff7d6" />
+      <rect x="34.5" y="14" width="12" height="9" rx="2.2" transform="rotate(45 40.5 18.5)" fill="#475569" />
+      <circle cx="27" cy="38" r="24" fill="url(#dlid-body)" />
+      <circle cx="27" cy="38" r="24" fill="none" stroke="#fff" strokeOpacity=".1" strokeWidth="1" />
+      <circle cx="27" cy="38" r="18.5" fill="none" stroke="#10b981" strokeWidth="4" strokeDasharray="102 200" strokeLinecap="round" transform="rotate(-90 27 38)" />
+      <circle cx="27" cy="38" r="18.5" fill="none" stroke="#ef4444" strokeWidth="4" strokeDasharray="7 200" strokeDashoffset="-107" strokeLinecap="round" transform="rotate(-90 27 38)" />
+      <line x1="27" y1="38" x2="23.6" y2="24.8" stroke="#f8fafc" strokeWidth="3.4" strokeLinecap="round" />
+      <circle cx="27" cy="38" r="3.2" fill="#f8fafc" />
+      <ellipse cx="17.5" cy="27" rx="5.5" ry="3" transform="rotate(-35 17.5 27)" fill="#fff" opacity=".1" />
     </svg>
   );
 }

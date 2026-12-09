@@ -30,7 +30,18 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-function draw(canvas: HTMLCanvasElement, d: ShareData, site: string) {
+let logoPromise: Promise<HTMLImageElement | null> | null = null;
+function loadLogo(): Promise<HTMLImageElement | null> {
+  logoPromise ??= new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = "/logo.png"; // PNG, not SVG: some browsers block exporting a canvas that drew an SVG
+  });
+  return logoPromise;
+}
+
+function draw(canvas: HTMLCanvasElement, d: ShareData, site: string, logo: HTMLImageElement | null) {
   const dpr = 2;
   canvas.width = W * dpr;
   canvas.height = H * dpr;
@@ -65,10 +76,16 @@ function draw(canvas: HTMLCanvasElement, d: ShareData, site: string) {
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#fff";
   ctx.font = `800 17px ${mono}`;
-  ctx.fillText("💣 DONTLETITDIE", 32, 44);
-  const brandW = ctx.measureText("💣 DONTLETITDIE").width;
+  let brandX = 32;
+  if (logo) {
+    ctx.drawImage(logo, 30, 30, 28, 28);
+    brandX = 64;
+  }
+  const brand = logo ? "DONTLETITDIE" : "💣 DONTLETITDIE";
+  ctx.fillText(brand, brandX, 44);
+  const brandW = ctx.measureText(brand).width;
   ctx.fillStyle = accent;
-  ctx.fillText(".ONLINE", 32 + brandW, 44);
+  ctx.fillText(".ONLINE", brandX + brandW, 44);
 
   const pill = d.kind === "mega" ? "👑 MEGA SAVIOR" : d.kind === "sabotage" ? "💀 SABOTEUR" : "🛡️ SAVIOR";
   ctx.font = `800 12px ${mono}`;
@@ -152,10 +169,11 @@ export default function ShareModal({
 
   const render = useCallback(async () => {
     if (!canvasRef.current || !data) return;
+    let logo: HTMLImageElement | null = null;
     try {
-      await document.fonts?.ready;
+      [, logo] = await Promise.all([document.fonts?.ready, loadLogo()]);
     } catch {}
-    if (canvasRef.current) draw(canvasRef.current, data, site);
+    if (canvasRef.current) draw(canvasRef.current, data, site, logo);
   }, [data, site]);
 
   useEffect(() => {

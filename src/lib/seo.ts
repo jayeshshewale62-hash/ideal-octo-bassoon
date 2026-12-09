@@ -17,6 +17,7 @@ export function webAppJsonLd(appUrl: string) {
     operatingSystem: "Any",
     browserRequirements: "Requires JavaScript",
     image: `${appUrl}/og.png`,
+    publisher: { "@type": "Organization", name: SITE_NAME, url: `${appUrl}/`, logo: `${appUrl}/logo.png` },
     offers: [
       { "@type": "Offer", name: "Reset to 60:00", price: "2.00", priceCurrency: "USD" },
       { "@type": "Offer", name: "Mega Savior", price: "10.00", priceCurrency: "USD" },
