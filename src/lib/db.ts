@@ -26,6 +26,7 @@ function toState(r: Row): SiteState {
     closest_save_handle: (r.closest_save_handle as string | null) ?? null,
     reactions,
     updated_at_ms: num(r.updated_at_ms),
+    paused_remaining_ms: numOrNull(r.paused_remaining_ms),
   };
 }
 
@@ -73,7 +74,7 @@ const EVENT_COLS =
 function lockStatements(db: D1Database, now: number): D1PreparedStatement[] {
   return [
     db
-      .prepare("UPDATE site_state SET is_locked = 1, updated_at_ms = ?1 WHERE id = 1 AND is_locked = 0 AND expires_at_ms <= ?1")
+      .prepare("UPDATE site_state SET is_locked = 1, updated_at_ms = ?1 WHERE id = 1 AND is_locked = 0 AND paused_remaining_ms IS NULL AND expires_at_ms <= ?1")
       .bind(now),
     db.prepare(
       `UPDATE saviors
@@ -99,13 +100,17 @@ export async function getSnapshot(db: D1Database, now = Date.now()): Promise<Sna
   let row = await db.prepare("SELECT * FROM site_state WHERE id = 1").first<Row>();
   if (!row) throw new Error("site_state row missing — run migrations/0001_init.sql");
 
-  if (num(row.is_locked) === 0 && num(row.expires_at_ms) <= now) {
+  if (num(row.is_locked) === 0 && row.paused_remaining_ms == null && num(row.expires_at_ms) <= now) {
     await db.batch(lockStatements(db, now));
     row = (await db.prepare("SELECT * FROM site_state WHERE id = 1").first<Row>())!;
     memo = null;
   }
 
   const siteState = toState(row);
+  const serverNowMs = Date.now();
+  // While paused, present the frozen time as "expires N ms from now" so every reader of
+  // expires_at_ms (SSR title, profile pages) sees the held value.
+  if (siteState.paused_remaining_ms != null) siteState.expires_at_ms = serverNowMs + siteState.paused_remaining_ms;
   if (!memo || memo.version !== siteState.updated_at_ms) {
     const [cur, top, events] = await db.batch<Row>([
       db.prepare(`SELECT ${SAVIOR_COLS} FROM saviors WHERE id = ?1 AND is_hidden = 0`).bind(siteState.current_savior_id ?? ""),
@@ -123,7 +128,7 @@ export async function getSnapshot(db: D1Database, now = Date.now()): Promise<Sna
   }
 
   return {
-    serverNowMs: Date.now(),
+    serverNowMs,
     siteState,
     currentSavior: memo.current,
     longestSurvivors: memo.top,
@@ -174,7 +179,7 @@ export async function applySavePayment(
         `INSERT OR IGNORE INTO battle_events
            (id, payment_id, event_type, actor_name, actor_handle, platform, message, amount_cents, remaining_sec_snapshot, created_at_ms)
          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, MAX(0, CAST((expires_at_ms - ?9) / 1000 AS INTEGER)), ?9
-           FROM site_state WHERE id = 1 AND is_locked = 0 AND expires_at_ms > ?9`,
+           FROM site_state WHERE id = 1 AND is_locked = 0 AND paused_remaining_ms IS NULL AND expires_at_ms > ?9`,
       )
       .bind(evId, paymentId, type, input.name, input.handle, input.platform, input.message, amountCents, now),
     db
@@ -241,7 +246,7 @@ export async function applySabotagePayment(
         `INSERT OR IGNORE INTO battle_events
            (id, payment_id, event_type, actor_name, actor_handle, platform, message, amount_cents, remaining_sec_snapshot, created_at_ms)
          SELECT ?1, ?2, 'sabotage', ?3, ?4, ?5, ?6, ?7, MAX(0, CAST((expires_at_ms - ?8) / 1000 AS INTEGER)), ?8
-           FROM site_state WHERE id = 1 AND is_locked = 0 AND expires_at_ms > ?8`,
+           FROM site_state WHERE id = 1 AND is_locked = 0 AND paused_remaining_ms IS NULL AND expires_at_ms > ?8`,
       )
       .bind(evId, paymentId, input.name, input.handle, input.platform, input.message, amountCents, now),
     // 10-second panic floor: only cut when > 10s remain, never below now + 10s.

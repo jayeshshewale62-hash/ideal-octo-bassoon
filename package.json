@@ -3,15 +3,19 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "dontletitdie.online — a real-time 60-minute internet countdown on Cloudflare Pages + D1.",
+  "description": "dontletitdie.online \u2014 a real-time 60-minute internet countdown on Cloudflare Pages + D1.",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
     "preview": "wrangler pages dev ./dist",
     "check": "astro check",
     "deploy": "astro build && wrangler pages deploy ./dist",
-    "db:migrate:local": "wrangler d1 execute dontletitdie-online-db --local --file=./migrations/0001_init.sql",
-    "db:migrate:remote": "wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0001_init.sql"
+    "db:migrate:local": "wrangler d1 execute dontletitdie-online-db --local --file=./migrations/0001_init.sql && wrangler d1 execute dontletitdie-online-db --local --file=./migrations/0002_pause.sql",
+    "db:migrate:remote": "wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0001_init.sql && wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0002_pause.sql",
+    "clock:hold": "node scripts/clock.mjs hold",
+    "clock:pause": "node scripts/clock.mjs pause",
+    "clock:start": "node scripts/clock.mjs start",
+    "clock:status": "node scripts/clock.mjs status"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^12.6.13",

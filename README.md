@@ -52,19 +52,27 @@ Copy the printed `database_id` into `wrangler.toml`, replacing `PASTE_YOUR_DATAB
 > `compatibility_date` can be any date. React's server renderer is aliased to its edge build in
 > `astro.config.mjs`, so the app doesn't depend on `MessageChannel`, which Workers only expose from 2025-08-15.
 
-### 2. Run the migration
+### 2. Run the migrations
 
 ```bash
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0001_init.sql
+npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0002_pause.sql
 ```
 
-This creates `site_state` (singleton `id = 1`), `saviors` and `battle_events` (`payment_id UNIQUE`). It is
-idempotent, and the clock starts 60 minutes after it runs. To (re)start the clock at launch time:
+`0001` creates `site_state` (singleton `id = 1`), `saviors` and `battle_events` (`payment_id UNIQUE`) and is
+idempotent. `0002` adds the launch pause; run it once (a second run fails harmlessly with "duplicate column name").
 
-```bash
-npx wrangler d1 execute dontletitdie-online-db --remote --command \
-  "UPDATE site_state SET is_locked = 0, expires_at_ms = CAST(strftime('%s','now') AS INTEGER)*1000 + 3600000 WHERE id = 1"
-```
+### Controlling the clock
+
+| Command                  | What it does                                                                 |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| `npm run clock:hold`     | Freeze at 60:00 and unlock. Use before launch and while payments are down.   |
+| `npm run clock:start`    | Start (or resume) the countdown from the frozen time.                        |
+| `npm run clock:pause`    | Freeze at the current remaining time.                                        |
+| `npm run clock:status`   | Show running / paused / locked and the time left.                            |
+
+While paused, the clock shows "Clock starts soon", the buttons are disabled, checkout is refused, webhook payments
+are not applied, and the clock can never lock. Add `-- --local` to act on the local database.
 
 ### 3. Configure Dodo Payments
 
@@ -205,6 +213,8 @@ refreshes on the next state change, or within seconds as isolates recycle.
 
 ```
 migrations/0001_init.sql        D1 schema
+migrations/0002_pause.sql       launch pause column
+scripts/clock.mjs               hold / start / pause / status for the clock
 wrangler.toml                   Pages config + D1 binding (DB)
 src/pages/index.astro           SSR homepage (React island + static FAQ)
 src/pages/rules.astro           rules page
@@ -233,6 +243,7 @@ src/components/                 Experience (orchestrator), CountdownStage, Savio
 | `npm run db:migrate:local`  | apply the migration to the local D1                  |
 | `npm run db:migrate:remote` | apply the migration to production D1                 |
 | `npm run deploy`            | build + `wrangler pages deploy`                      |
+| `npm run clock:hold`/`start`/`pause`/`status` | control the production clock (see above) |
 
 To test live mode locally: copy `.dev.vars.example` to `.dev.vars`, fill in test-mode Dodo values, run
 `npm run db:migrate:local`, then `npm run build && npm run preview`.

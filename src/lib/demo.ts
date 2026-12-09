@@ -88,6 +88,7 @@ export function buildDemoSnapshot(now: number): Snapshot {
     siteState: {
       expires_at_ms: expires,
       is_locked: false,
+      paused_remaining_ms: null,
       current_savior_id: current.id,
       total_saves: 312,
       total_sabotages: 97,

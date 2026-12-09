@@ -9,6 +9,8 @@ const STATUS: Record<ClockStatus, { label: string; cls: string; dot: string }> =
 };
 
 /** The dontletitdie.online mark: a bomb whose face is a clock one tick before midnight. Mirrors public/logo.svg. */
+const PAUSED = { label: "STARTING SOON", cls: "border-sky-400/40 bg-sky-500/10 text-sky-300", dot: "bg-sky-400 animate-pulse" };
+
 export function BombLogo({ className = "h-7 w-7" }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden>
@@ -43,18 +45,20 @@ export function BombLogo({ className = "h-7 w-7" }: { className?: string }) {
 
 export default function Header({
   status,
+  paused = false,
   soundOn,
   onToggleSound,
   demo,
   onTest,
 }: {
   status: ClockStatus;
+  paused?: boolean;
   soundOn: boolean;
   onToggleSound: () => void;
   demo: boolean;
   onTest: () => void;
 }) {
-  const s = STATUS[status];
+  const s = paused ? PAUSED : STATUS[status];
   return (
     <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-[#05070D]/70 backdrop-blur-xl">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-6">

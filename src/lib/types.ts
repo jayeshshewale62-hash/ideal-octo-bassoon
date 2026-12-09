@@ -18,6 +18,8 @@ export interface SiteState {
   closest_save_handle: string | null;
   reactions: Record<string, number>;
   updated_at_ms: number;
+  /** Set while the clock is paused (e.g. before launch): the frozen remaining time. */
+  paused_remaining_ms: number | null;
 }
 
 export interface Savior {

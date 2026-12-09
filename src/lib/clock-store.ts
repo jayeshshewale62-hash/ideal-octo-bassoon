@@ -8,22 +8,25 @@ import type { ClockStatus } from "./types";
 export class ClockStore {
   expiresAt: number;
   locked: boolean;
+  /** Frozen remaining time while the clock is paused; null when running. */
+  paused: number | null;
   offset = 0;
   readonly initialNow: number;
   private listeners = new Set<() => void>();
   private timer: ReturnType<typeof setInterval> | null = null;
 
-  constructor(expiresAt: number, locked: boolean, serverNow: number) {
+  constructor(expiresAt: number, locked: boolean, serverNow: number, paused: number | null = null) {
     this.expiresAt = expiresAt;
     this.locked = locked;
+    this.paused = paused;
     this.initialNow = serverNow;
   }
 
   now = () => Date.now() + this.offset;
 
-  remaining = () => (this.locked ? 0 : Math.max(0, this.expiresAt - this.now()));
+  remaining = () => (this.locked ? 0 : this.paused != null ? this.paused : Math.max(0, this.expiresAt - this.now()));
 
-  set(params: Partial<Pick<ClockStore, "expiresAt" | "locked" | "offset">>) {
+  set(params: Partial<Pick<ClockStore, "expiresAt" | "locked" | "paused" | "offset">>) {
     Object.assign(this, params);
     this.emit();
   }
@@ -57,7 +60,7 @@ export function useClock<T extends string | number | boolean>(select: (remaining
   return useSyncExternalStore(
     s.subscribe,
     () => select(s.remaining(), s.now()),
-    () => select(s.locked ? 0 : Math.max(0, s.expiresAt - s.initialNow), s.initialNow),
+    () => select(s.locked ? 0 : s.paused != null ? s.paused : Math.max(0, s.expiresAt - s.initialNow), s.initialNow),
   );
 }
 
@@ -85,6 +88,6 @@ export function useClockOf<T extends string | number | boolean>(
   return useSyncExternalStore(
     s.subscribe,
     () => select(s.remaining(), s.now()),
-    () => select(s.locked ? 0 : Math.max(0, s.expiresAt - s.initialNow), s.initialNow),
+    () => select(s.locked ? 0 : s.paused != null ? s.paused : Math.max(0, s.expiresAt - s.initialNow), s.initialNow),
   );
 }

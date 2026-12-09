@@ -112,8 +112,8 @@ const MOBILE_STATUS: Record<ClockStatus, [string, string]> = {
 };
 
 /** Status pill for phones, where the header has no room for it. */
-function MobileStatus({ status }: { status: ClockStatus }) {
-  const [label, cls] = MOBILE_STATUS[status];
+function MobileStatus({ status, paused }: { status: ClockStatus; paused: boolean }) {
+  const [label, cls] = paused ? ["STARTING SOON", "border-sky-400/40 bg-sky-500/10 text-sky-300"] : MOBILE_STATUS[status];
   return (
     <span className={`rounded-full border px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] min-[400px]:hidden ${cls}`}>
       {label}
@@ -152,6 +152,7 @@ function ReactionDock({
 
 export default function CountdownStage({
   status,
+  paused = false,
   activityPerMin,
   reactions,
   floaters,
@@ -167,6 +168,7 @@ export default function CountdownStage({
   onReact,
 }: {
   status: ClockStatus;
+  paused?: boolean;
   activityPerMin: number;
   reactions: Record<string, number>;
   floaters: Floater[];
@@ -182,6 +184,7 @@ export default function CountdownStage({
   onReact: (e: Reaction) => void;
 }) {
   const locked = status === "locked";
+  const disabled = locked || paused;
   return (
     <section
       aria-labelledby="hero-title"
@@ -220,7 +223,7 @@ export default function CountdownStage({
       </h1>
       <div className="flex items-center gap-2">
         <ActivityPill perMin={activityPerMin} />
-        <MobileStatus status={status} />
+        <MobileStatus status={status} paused={paused} />
       </div>
 
       <div className="relative mt-2 flex w-full flex-col items-center sm:mt-5">
@@ -265,6 +268,12 @@ export default function CountdownStage({
           </AnimatePresence>
         </div>
 
+        {paused && (
+          <div className="mt-2 inline-flex items-center gap-2 rounded-full border border-sky-400/40 bg-sky-500/10 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.2em] text-sky-200">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-400" /> Clock starts soon
+          </div>
+        )}
+
         {locked && (
           <motion.div
             initial={{ opacity: 0, y: 8 }}
@@ -287,7 +296,7 @@ export default function CountdownStage({
       <div className="mt-5 grid w-full max-w-2xl grid-cols-2 gap-x-3 gap-y-4 sm:mt-8 sm:grid-cols-[1fr_1.35fr_1fr] sm:gap-4">
         <button
           onClick={onSave}
-          disabled={locked}
+          disabled={disabled}
           className="arcade arcade-emerald order-1 col-span-2 h-16 text-[19px] sm:order-2 sm:col-span-1 sm:h-[72px] sm:text-xl"
         >
           <RotateCcw className="h-5 w-5" strokeWidth={3} />
@@ -296,7 +305,7 @@ export default function CountdownStage({
         </button>
         <button
           onClick={onSabotage}
-          disabled={locked}
+          disabled={disabled}
           className="arcade arcade-crimson order-2 h-14 flex-col gap-0 text-[15px] sm:order-1 sm:h-[72px] sm:text-base"
         >
           <span className="flex items-center gap-1.5">
@@ -306,7 +315,7 @@ export default function CountdownStage({
         </button>
         <button
           onClick={onMega}
-          disabled={locked}
+          disabled={disabled}
           className="arcade arcade-gold order-3 h-14 flex-col gap-0 text-[15px] sm:h-[72px] sm:text-base"
         >
           <span className="flex items-center gap-1.5">

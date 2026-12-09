@@ -51,11 +51,18 @@ export default function Experience({
 }) {
   const demo = initial.demo;
   const [store] = useState(
-    () => new ClockStore(initial.siteState.expires_at_ms, initial.siteState.is_locked, initial.serverNowMs),
+    () =>
+      new ClockStore(
+        initial.siteState.expires_at_ms,
+        initial.siteState.is_locked,
+        initial.serverNowMs,
+        initial.siteState.paused_remaining_ms,
+      ),
   );
   const [snap, setSnap] = useState<Snapshot>(initial);
   const status = useClockOf(store, (r) => statusFor(r));
   const locked = status === "locked";
+  const paused = !locked && snap.siteState.paused_remaining_ms != null;
 
   const [soundOn, setSoundOn] = useState(false);
   const [activity, setActivity] = useState(demo ? 42 : 0);
@@ -84,8 +91,12 @@ export default function Experience({
 
   // ── Keep the clock store in sync with authoritative state ──────────
   useEffect(() => {
-    store.set({ expiresAt: snap.siteState.expires_at_ms, locked: snap.siteState.is_locked });
-  }, [store, snap.siteState.expires_at_ms, snap.siteState.is_locked]);
+    store.set({
+      expiresAt: snap.siteState.expires_at_ms,
+      locked: snap.siteState.is_locked,
+      paused: snap.siteState.paused_remaining_ms,
+    });
+  }, [store, snap.siteState.expires_at_ms, snap.siteState.is_locked, snap.siteState.paused_remaining_ms]);
 
   // ── Initial offset from navigation timing (exact HTML arrival) ─────
   useEffect(() => {
@@ -521,7 +532,7 @@ export default function Experience({
         </div>
       )}
 
-      <Header status={status} soundOn={soundOn} onToggleSound={toggleSound} demo={demo} onTest={demoTest} />
+      <Header status={status} paused={paused} soundOn={soundOn} onToggleSound={toggleSound} demo={demo} onTest={demoTest} />
 
       {/* Announcement banner */}
       <div className="pointer-events-none fixed inset-x-0 top-[64px] z-[60] flex justify-center px-3" aria-live="polite">
@@ -557,6 +568,7 @@ export default function Experience({
       <motion.main id="main" animate={shake} className="relative z-10">
         <CountdownStage
           status={status}
+          paused={paused}
           activityPerMin={activity}
           reactions={snap.siteState.reactions}
           floaters={floaters}
