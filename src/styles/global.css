@@ -223,6 +223,13 @@ details.faq[open] .faq-chevron {
 .prose-vault ul {
   @apply mt-2 list-disc space-y-1 pl-5;
 }
+.prose-vault ol {
+  @apply mt-2 list-decimal space-y-1 pl-5;
+}
+.prose-vault p a,
+.prose-vault li a {
+  @apply text-emerald-300 underline decoration-emerald-300/40 underline-offset-2 hover:decoration-emerald-300;
+}
 .prose-vault strong {
   @apply text-white;
 }

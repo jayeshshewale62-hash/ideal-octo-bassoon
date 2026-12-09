@@ -106,6 +106,13 @@ export default function SabotageModal({
           <Lock className="h-3 w-3" />
           {demo ? "Demo mode — no real payment is taken." : "Secure checkout by Dodo Payments"}
         </p>
+        {!demo && (
+          <p className="text-center text-[11px] text-slate-500">
+            By paying you agree to the{" "}
+            <a href="/terms" target="_blank" className="underline hover:text-slate-300">Terms</a> and{" "}
+            <a href="/refund" target="_blank" className="underline hover:text-slate-300">Refund Policy</a>.
+          </p>
+        )}
       </form>
     </Modal>
   );
