@@ -58,12 +58,13 @@ export const POST: APIRoute = async ({ locals, request }) => {
   } catch (err) {
     console.error("[checkout]", err);
     // Show the provider's status and reason (never our key) so a misconfiguration is visible.
+    // Not 502/504: Cloudflare replaces those bodies with its own HTML error page.
     const why =
       err instanceof DodoError
         ? ` (Dodo ${cfg.dodo.environment} ${err.status}${err.detail ? `: ${err.detail.slice(0, 160)}` : ""})`
         : err instanceof Error
           ? ` (${err.name}: ${err.message.slice(0, 120)})`
           : "";
-    return json({ error: `Payment provider error. Try again in a moment.${why}` }, { status: 502 });
+    return json({ error: `Payment provider error. Try again in a moment.${why}` }, { status: 500 });
   }
 };
