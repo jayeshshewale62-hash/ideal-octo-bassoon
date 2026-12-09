@@ -59,7 +59,7 @@ export default function Header({
     <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-[#05070D]/70 backdrop-blur-xl">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3 sm:gap-3 sm:px-6">
         <a href="/" className="flex min-w-0 items-center gap-2" aria-label="dontletitdie.online home">
-          <BombLogo className="h-6 w-6 shrink-0 sm:h-7 sm:w-7" />
+          <BombLogo className="h-9 w-9 shrink-0 sm:h-11 sm:w-11" />
           <span className="truncate font-display text-[15px] font-bold tracking-tightest text-white min-[400px]:text-[17px] sm:text-lg">
             dontletitdie<span className="text-slate-500">.online</span>
           </span>

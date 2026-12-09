@@ -78,8 +78,8 @@ function draw(canvas: HTMLCanvasElement, d: ShareData, site: string, logo: HTMLI
   ctx.font = `800 17px ${mono}`;
   let brandX = 32;
   if (logo) {
-    ctx.drawImage(logo, 30, 30, 28, 28);
-    brandX = 64;
+    ctx.drawImage(logo, 26, 23, 42, 42);
+    brandX = 74;
   }
   const brand = logo ? "DONTLETITDIE" : "💣 DONTLETITDIE";
   ctx.fillText(brand, brandX, 44);
