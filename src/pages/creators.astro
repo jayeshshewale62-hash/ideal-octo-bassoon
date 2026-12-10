@@ -1,0 +1,101 @@
+---
+import Backdrop from "@/components/Backdrop.astro";
+import SiteFooter from "@/components/SiteFooter.astro";
+import SiteHeader from "@/components/SiteHeader.astro";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+
+Astro.response.headers.set("Cache-Control", "public, max-age=300, s-maxage=3600");
+
+const gets = [
+  ["📣", "Your page on the homepage", "Your name, @handle and a big button to your YouTube, Instagram, X or TikTok, front and centre for everyone watching the clock."],
+  ["▶️", "Your video, playing on the homepage", "Add a YouTube link and it sits right under your name in the spotlight. Promote your newest upload."],
+  ["💬", "Your message", "A line of your own: a call to action, a launch, a joke. You choose."],
+  ["🔗", "A profile page that stays forever", "Every save gets its own page at dontletitdie.online/savior/… with your link, video and stats. Share it anywhere, it never expires."],
+  ["🏆", "A shot at the Hall of Fame", "Hold the spotlight the longest and your name tops the leaderboard."],
+  ["🖼️", "A flex card to post", "After you save, you get a ready-made image and caption to share with your followers."],
+];
+
+const steps = [
+  ["Tap “Reset to 60:00”", "on the homepage."],
+  ["Add your name, @handle and link", "and optionally a YouTube video and a message."],
+  ["Pay $2", "(or $10 for the gold Mega Savior crown and frame)."],
+  ["You're live", "The clock resets to 60:00 and your page takes the spotlight until someone else saves."],
+];
+
+const faq = [
+  ["How long does my spotlight last?", "Until the next person saves. That could be seconds or the full hour; nobody knows. Your profile page stays up for good either way."],
+  ["How many people will see it?", "We can't promise a number: it depends on who's watching at that moment. The busiest times are when the clock is close to zero and everyone piles in to save it."],
+  ["What can I promote?", "Your own channel or profile on YouTube, Instagram, X or TikTok. Content has to follow the Terms: nothing hateful, sexual, illegal or misleading, or we remove it."],
+  ["Is it worth $10 instead of $2?", "The Mega Savior gets a gold crown, an animated gold frame and a gold line in the live battle log, so it stands out much more while it's up."],
+];
+---
+
+<BaseLayout
+  title="Promote your page for $2 — dontletitdie.online for creators"
+  description="Put your YouTube, Instagram, X or TikTok on the homepage of the internet's 60-minute clock for $2. Your link, your video, your message, and a profile page that stays forever."
+  path="/creators"
+>
+  <Backdrop />
+  <SiteHeader />
+  <main id="main" class="relative z-10 mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-16">
+    <p class="font-mono text-[11px] uppercase tracking-[0.24em] text-emerald-300">For creators</p>
+    <h1 class="mt-2 text-balance font-display text-4xl font-bold tracking-tightest text-white sm:text-6xl">
+      Put your page on the internet's clock for <span class="text-emerald-300">$2</span>
+    </h1>
+    <p class="mt-4 text-lg text-slate-300">
+      One clock, shared by everyone. Whoever saved it last owns the homepage, with their link, their video and their
+      message, until someone else saves it. Cheaper than a coffee, and a lot more fun than an ad.
+    </p>
+    <div class="mt-7 flex flex-wrap gap-3">
+      <a href="/?ref=creators" class="arcade arcade-emerald h-14 px-6 text-lg">Claim the spotlight · $2</a>
+      <a href="/rules" class="inline-flex h-14 items-center rounded-2xl border border-white/15 bg-white/[0.06] px-5 font-semibold text-white hover:bg-white/[0.12]">How the clock works</a>
+    </div>
+
+    <h2 class="mt-16 font-display text-2xl font-bold text-white sm:text-3xl">What you get for $2</h2>
+    <ul class="mt-5 grid gap-3 sm:grid-cols-2">
+      {
+        gets.map(([icon, title, body]) => (
+          <li class="glass rounded-2xl p-4 sm:p-5">
+            <span class="text-2xl" aria-hidden="true">{icon}</span>
+            <h3 class="mt-2 font-display text-lg font-bold text-white">{title}</h3>
+            <p class="mt-1 text-sm leading-relaxed text-slate-400">{body}</p>
+          </li>
+        ))
+      }
+    </ul>
+
+    <h2 class="mt-16 font-display text-2xl font-bold text-white sm:text-3xl">How it works</h2>
+    <ol class="mt-5 space-y-2.5">
+      {
+        steps.map(([title, body], i) => (
+          <li class="glass flex items-start gap-4 rounded-2xl p-4">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-400 font-mono font-extrabold text-slate-950">{i + 1}</span>
+            <p class="pt-1 text-slate-300"><strong class="text-white">{title}</strong> {body}</p>
+          </li>
+        ))
+      }
+    </ol>
+
+    <h2 class="mt-16 font-display text-2xl font-bold text-white sm:text-3xl">Good to know</h2>
+    <div class="mt-5 space-y-3">
+      {
+        faq.map(([q, a]) => (
+          <details class="glass group rounded-2xl p-4 sm:p-5">
+            <summary class="cursor-pointer list-none font-semibold text-white">{q}</summary>
+            <p class="mt-2 text-sm leading-relaxed text-slate-400">{a}</p>
+          </details>
+        ))
+      }
+    </div>
+    <p class="mt-6 text-sm text-slate-500">
+      Payments by Dodo Payments. See the <a href="/terms" class="underline hover:text-slate-300">Terms</a> and
+      <a href="/refund" class="underline hover:text-slate-300">Refund Policy</a>.
+    </p>
+
+    <div class="mt-14 rounded-3xl border border-emerald-400/30 bg-emerald-500/[0.07] p-6 text-center sm:p-8">
+      <p class="font-display text-2xl font-bold text-white">Your followers are one click away.</p>
+      <a href="/?ref=creators" class="arcade arcade-emerald mx-auto mt-5 h-14 px-6 text-lg">Take the homepage · $2</a>
+    </div>
+  </main>
+  <SiteFooter />
+</BaseLayout>

@@ -6,6 +6,7 @@ export const GET: APIRoute = ({ locals }) => {
   const body = `User-agent: *
 Allow: /
 Allow: /rules
+Allow: /creators
 Allow: /terms
 Allow: /refund
 Allow: /privacy
