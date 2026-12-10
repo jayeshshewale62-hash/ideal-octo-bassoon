@@ -9,3 +9,8 @@ dist
 .DS_Store
 npm-debug.log*
 waitlist.csv
+
+# Outreach: contact lists, send log and Gmail password stay local
+outreach/*.csv
+outreach/.env
+outreach/*.xlsx
