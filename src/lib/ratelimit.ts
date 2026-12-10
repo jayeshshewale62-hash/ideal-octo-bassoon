@@ -1,6 +1,6 @@
 /**
  * Best-effort in-memory sliding-window limiter (per serverless instance).
- * Pair with Vercel Firewall / Attack Challenge Mode for real abuse protection.
+ * Pair with Cloudflare rate-limiting rules for real abuse protection.
  */
 const buckets = new Map<string, number[]>();
 
@@ -21,10 +21,11 @@ export function rateLimit(key: string, limit: number, windowMs: number): boolean
 
 export function clientIp(req: Request): string {
   const h = req.headers;
+  // cf-connecting-ip is set by Cloudflare and can't be forged by the client; the others can.
   return (
+    h.get("cf-connecting-ip") ||
     h.get("x-real-ip") ||
     h.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    h.get("cf-connecting-ip") ||
     "unknown"
   );
 }

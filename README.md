@@ -57,10 +57,22 @@ Copy the printed `database_id` into `wrangler.toml`, replacing `PASTE_YOUR_DATAB
 ```bash
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0001_init.sql
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0002_pause.sql
+npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0003_contact.sql
 ```
 
 `0001` creates `site_state` (singleton `id = 1`), `saviors` and `battle_events` (`payment_id UNIQUE`) and is
 idempotent. `0002` adds the launch pause; run it once (a second run fails harmlessly with "duplicate column name").
+
+### Contact form messages
+
+`/contact` saves messages to the `contact_messages` table (with a honeypot, a fill-time check and a per-IP limit
+of 3 messages per 10 minutes). Read them with:
+
+```bash
+npm run messages                  # unread, newest first
+npm run messages -- --all         # the latest 50
+npm run messages -- --mark-read   # show unread, then mark them read
+```
 
 ### Controlling the clock
 
@@ -214,6 +226,9 @@ refreshes on the next state change, or within seconds as isolates recycle.
 ```
 migrations/0001_init.sql        D1 schema
 migrations/0002_pause.sql       launch pause column
+migrations/0003_contact.sql     contact form messages
+src/pages/contact.astro         contact form (no JavaScript needed)
+scripts/messages.mjs            read contact form messages
 scripts/clock.mjs               hold / start / pause / status for the clock
 wrangler.toml                   Pages config + D1 binding (DB)
 src/pages/index.astro           SSR homepage (React island + static FAQ)

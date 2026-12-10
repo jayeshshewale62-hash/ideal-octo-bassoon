@@ -1,0 +1,203 @@
+---
+import Backdrop from "@/components/Backdrop.astro";
+import SiteFooter from "@/components/SiteFooter.astro";
+import SiteHeader from "@/components/SiteHeader.astro";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { getConfig } from "@/lib/config";
+import {
+  CONTACT_LIMITS,
+  CONTACT_TOPICS,
+  parseContactForm,
+  saveContactMessage,
+  type ContactInput,
+  type ContactTopic,
+} from "@/lib/contact";
+import { clientIp, rateLimit } from "@/lib/ratelimit";
+
+Astro.response.headers.set("Cache-Control", "no-store");
+const cfg = getConfig(Astro.locals);
+
+const url = Astro.url;
+const sent = url.searchParams.get("sent") === "1";
+const qTopic = url.searchParams.get("topic") ?? "";
+let values: Partial<ContactInput> = {
+  topic: (qTopic in CONTACT_TOPICS ? qTopic : "") as ContactTopic,
+  paymentId: url.searchParams.get("payment")?.slice(0, CONTACT_LIMITS.paymentId) ?? "",
+};
+let error: { msg: string; field?: string } | null = null;
+
+if (Astro.request.method === "POST") {
+  let form: FormData | null = null;
+  try {
+    form = await Astro.request.formData();
+  } catch {}
+  if (!form) {
+    error = { msg: "Something went wrong reading the form. Please try again." };
+    Astro.response.status = 400;
+  } else if (!rateLimit(`contact:${clientIp(Astro.request)}`, 3, 10 * 60_000)) {
+    error = { msg: "You've sent several messages already. Please wait a few minutes and try again." };
+    Astro.response.status = 429;
+  } else {
+    const parsed = parseContactForm(form);
+    if ("spam" in parsed) return Astro.redirect("/contact?sent=1", 303);
+    if (!parsed.ok) {
+      error = { msg: parsed.error, field: parsed.field };
+      values = {
+        name: String(form.get("name") ?? "").slice(0, CONTACT_LIMITS.name),
+        email: String(form.get("email") ?? "").slice(0, CONTACT_LIMITS.email),
+        topic: String(form.get("topic") ?? "") as ContactTopic,
+        paymentId: String(form.get("paymentId") ?? "").slice(0, CONTACT_LIMITS.paymentId),
+        message: String(form.get("message") ?? "").slice(0, CONTACT_LIMITS.message),
+      };
+      Astro.response.status = 422;
+    } else if (!cfg.db) {
+      error = { msg: "The contact form isn't available in this preview. Please try again later." };
+      Astro.response.status = 503;
+    } else {
+      try {
+        await saveContactMessage(cfg.db, parsed.data);
+        return Astro.redirect("/contact?sent=1", 303);
+      } catch (err) {
+        console.error("[contact]", err);
+        error = { msg: "We couldn't send your message just now. Please try again in a minute." };
+        Astro.response.status = 500;
+      }
+    }
+  }
+}
+
+const startedAt = Date.now();
+const bad = (f: string) => (error?.field === f ? "border-red-400/70 focus:border-red-400" : "");
+---
+
+<BaseLayout
+  title="Contact | dontletitdie.online"
+  description="Questions about a payment or refund, a savior to report, or a press or partnership idea? Send the dontletitdie.online team a message."
+  path="/contact"
+>
+  <Backdrop />
+  <SiteHeader />
+  <main id="main" class="relative z-10 mx-auto max-w-2xl px-4 pt-10 sm:px-6 sm:pt-16">
+    <p class="font-mono text-[11px] uppercase tracking-[0.24em] text-emerald-300">Contact</p>
+    <h1 class="mt-2 font-display text-4xl font-bold tracking-tightest text-white sm:text-5xl">Get in touch</h1>
+    <p class="mt-3 text-[15px] leading-relaxed text-slate-300">
+      Questions about a payment or refund, a savior to report, or a press or partnership idea? Send us a message and we'll
+      reply by email, usually within 2 business days.
+    </p>
+
+    {
+      sent ? (
+        <div class="glass mt-8 rounded-3xl p-6 sm:p-8" role="status">
+          <div class="text-4xl" aria-hidden="true">✅</div>
+          <h2 class="mt-3 font-display text-2xl font-bold text-white">Message sent</h2>
+          <p class="mt-2 text-[15px] text-slate-300">
+            Thanks for reaching out. We'll reply to the email address you gave us, usually within 2 business days.
+          </p>
+          <div class="mt-6 flex flex-wrap gap-3">
+            <a href="/" class="arcade arcade-emerald h-12 px-6 text-sm">Back to the clock</a>
+            <a
+              href="/contact"
+              class="inline-flex h-12 items-center rounded-2xl border border-white/15 bg-white/5 px-6 text-sm font-semibold text-white hover:bg-white/10"
+            >
+              Send another message
+            </a>
+          </div>
+        </div>
+      ) : (
+        <form method="post" action="/contact" class="glass mt-8 space-y-4 rounded-3xl p-5 sm:p-7" novalidate={false}>
+          {error && (
+            <p class="rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm text-red-200" role="alert">
+              {error.msg}
+            </p>
+          )}
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="block">
+              <span class="label">Your name</span>
+              <input
+                class={`field ${bad("name")}`}
+                name="name"
+                required
+                maxlength={CONTACT_LIMITS.name}
+                autocomplete="name"
+                value={values.name ?? ""}
+                aria-invalid={error?.field === "name" ? "true" : undefined}
+              />
+            </label>
+            <label class="block">
+              <span class="label">Email for our reply</span>
+              <input
+                class={`field ${bad("email")}`}
+                name="email"
+                type="email"
+                required
+                maxlength={CONTACT_LIMITS.email}
+                autocomplete="email"
+                inputmode="email"
+                value={values.email ?? ""}
+                aria-invalid={error?.field === "email" ? "true" : undefined}
+              />
+            </label>
+          </div>
+
+          <label class="block">
+            <span class="label">Topic</span>
+            <select
+              class={`field ${bad("topic")}`}
+              name="topic"
+              required
+              aria-invalid={error?.field === "topic" ? "true" : undefined}
+            >
+              <option value="" disabled selected={!values.topic}>Choose a topic…</option>
+              {Object.entries(CONTACT_TOPICS).map(([v, l]) => (
+                <option value={v} selected={values.topic === v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label class="block">
+            <span class="label">
+              Payment ID <span class="normal-case tracking-normal text-slate-500">(optional, from your Dodo receipt)</span>
+            </span>
+            <input
+              class="field font-mono"
+              name="paymentId"
+              maxlength={CONTACT_LIMITS.paymentId}
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="pay_…"
+              value={values.paymentId ?? ""}
+            />
+          </label>
+
+          <label class="block">
+            <span class="label">Message</span>
+            <textarea
+              class={`field min-h-[160px] resize-y ${bad("message")}`}
+              name="message"
+              required
+              minlength={CONTACT_LIMITS.messageMin}
+              maxlength={CONTACT_LIMITS.message}
+              rows="6"
+              aria-invalid={error?.field === "message" ? "true" : undefined}
+            >{values.message ?? ""}</textarea>
+          </label>
+
+          {/* Spam traps: a field people never see, and the time the form was shown. */}
+          <div class="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+            <label>Website <input name="website" tabindex="-1" autocomplete="off" /></label>
+          </div>
+          <input type="hidden" name="t" value={startedAt} />
+
+          <button type="submit" class="arcade arcade-emerald h-14 w-full text-base">Send message</button>
+          <p class="text-center text-[11px] text-slate-500">
+            We only use your details to reply to you. See our <a href="/terms" class="underline hover:text-slate-300">Terms</a>.
+          </p>
+        </form>
+      )
+    }
+  </main>
+  <SiteFooter />
+</BaseLayout>

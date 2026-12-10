@@ -8,6 +8,7 @@ Allow: /
 Allow: /rules
 Allow: /terms
 Allow: /refund
+Allow: /contact
 Allow: /savior/
 Disallow: /api/
 Disallow: /go/

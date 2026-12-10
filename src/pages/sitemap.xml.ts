@@ -23,6 +23,7 @@ export const GET: APIRoute = async ({ locals }) => {
     `<url><loc>${esc(cfg.appUrl)}/</loc><lastmod>${now}</lastmod><changefreq>always</changefreq><priority>1.0</priority></url>`,
     `<url><loc>${esc(cfg.appUrl)}/rules</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>`,
     `<url><loc>${esc(cfg.appUrl)}/terms</loc><changefreq>yearly</changefreq><priority>0.2</priority></url>`,
+    `<url><loc>${esc(cfg.appUrl)}/contact</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>`,
     `<url><loc>${esc(cfg.appUrl)}/refund</loc><changefreq>yearly</changefreq><priority>0.2</priority></url>`,
     ...saviors.map(
       (s) =>
