@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Crown, Lock, RotateCcw, Skull } from "lucide-react";
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { statusFor, useClock } from "@/lib/clock-store";
 import { formatClock, formatCount } from "@/lib/format";
 import { CLOCK_DURATION_MS, REACTIONS, type ClockStatus, type Reaction } from "@/lib/types";
@@ -153,6 +153,7 @@ function ReactionDock({
 export default function CountdownStage({
   status,
   paused = false,
+  pausedExtra,
   activityPerMin,
   reactions,
   floaters,
@@ -169,6 +170,8 @@ export default function CountdownStage({
 }: {
   status: ClockStatus;
   paused?: boolean;
+  /** Shown between the energy bar and the buttons while the clock is paused (the notify-me form). */
+  pausedExtra?: ReactNode;
   activityPerMin: number;
   reactions: Record<string, number>;
   floaters: Floater[];
@@ -291,6 +294,8 @@ export default function CountdownStage({
           <EnergyBar />
         </div>
       </div>
+
+      {paused && pausedExtra}
 
       {/* Tactile arcade actions */}
       <div className="mt-5 grid w-full max-w-2xl grid-cols-2 gap-x-3 gap-y-4 sm:mt-8 sm:grid-cols-[1fr_1.35fr_1fr] sm:gap-4">

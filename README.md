@@ -58,6 +58,7 @@ Copy the printed `database_id` into `wrangler.toml`, replacing `PASTE_YOUR_DATAB
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0001_init.sql
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0002_pause.sql
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0003_contact.sql
+npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0004_waitlist.sql
 ```
 
 `0001` creates `site_state` (singleton `id = 1`), `saviors` and `battle_events` (`payment_id UNIQUE`) and is
@@ -87,6 +88,29 @@ Alerts come from Resend's shared test sender, which can only deliver to your Res
 from your domain or to other addresses, verify `dontletitdie.online` in Resend (Domains → Add, then add its DNS
 records in Cloudflare) and set `CONTACT_NOTIFY_FROM`, e.g. `dontletitdie.online <alerts@dontletitdie.online>`.
 Each alert's Reply-To is the visitor, so replying answers them directly. If sending fails, the message is still saved.
+
+### Launch list ("Notify me when it starts")
+
+While the clock is paused, the home page shows an email sign-up under the clock. Addresses go to the `waitlist`
+table (`POST /api/waitlist`, with a honeypot, a minimum time on the page and 5 tries per IP per 10 minutes). A
+`?ref=` on the visitor's link is stored with the address, so you can see which posts brought people in.
+
+```bash
+npm run waitlist                  # how many signed up, plus the latest 20
+npm run waitlist -- --csv         # also save every address to waitlist.csv
+npm run waitlist -- --clear       # delete them all, once the launch email has gone out
+```
+
+To send the launch email, verify `dontletitdie.online` in Resend (the shared test sender only reaches your own
+address), import `waitlist.csv` under Audiences, and send a Broadcast. The privacy policy (`/privacy`) promises one
+email and deletion afterwards.
+
+### Live link previews
+
+The home page's preview image (`og:image`) shows the clock as it is when the link is shared: "starting soon",
+minutes left, or "died". The 22 images are pre-rendered in `public/og/live/` by `node scripts/og/live.mjs`
+(Playwright + Pillow); `src/lib/og.ts` picks one. Share buttons add `?t=<minute>` to the link so link-preview caches
+(X, Facebook, WhatsApp, Discord) fetch a fresh one instead of reusing an old preview.
 
 ### Controlling the clock
 
@@ -241,8 +265,13 @@ refreshes on the next state change, or within seconds as isolates recycle.
 migrations/0001_init.sql        D1 schema
 migrations/0002_pause.sql       launch pause column
 migrations/0003_contact.sql     contact form messages
+migrations/0004_waitlist.sql    launch list
 src/pages/contact.astro         contact form (no JavaScript needed)
 scripts/messages.mjs            read contact form messages
+scripts/waitlist.mjs            launch list: count, export, clear
+scripts/og/live.mjs             renders the live link-preview images
+src/lib/og.ts                   picks the live preview image
+src/lib/waitlist.ts             launch list sign-ups
 src/lib/notify.ts               email alert for new messages (Resend)
 scripts/clock.mjs               hold / start / pause / status for the clock
 wrangler.toml                   Pages config + D1 binding (DB)

@@ -1,6 +1,7 @@
 import { ArrowUpRight, Check, Copy, Download, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatMMSS } from "@/lib/format";
+import { liveShareUrl } from "@/lib/og";
 import Modal from "./Modal";
 
 export interface ShareData {
@@ -186,10 +187,10 @@ export default function ShareModal({
   const t = data.remainingSec != null ? formatMMSS(data.remainingSec) : null;
   const caption =
     data.kind === "sabotage"
-      ? `I just shaved 5:00 off the internet's doomsday clock 💀 tick tock. Somebody save it → ${site} #dontletitdie`
+      ? `I just shaved 5:00 off the internet's doomsday clock 💀 tick tock. Somebody save it → ${liveShareUrl(site)} #dontletitdie`
       : `${t ? `SAVED AT ${t}! ` : ""}⚡ @${data.handle} owns ${site.replace(/^https?:\/\//, "")} right now${
           data.kind === "mega" ? " with the 👑 gold crown" : ""
-        }. 60 minutes. One clock. Don't let it die 💣 ${data.saviorId ? `${site}/savior/${data.saviorId}` : site} #dontletitdie`;
+        }. 60 minutes. One clock. Don't let it die 💣 ${data.saviorId ? `${site}/savior/${data.saviorId}` : liveShareUrl(site)} #dontletitdie`;
 
   async function download() {
     const c = canvasRef.current;

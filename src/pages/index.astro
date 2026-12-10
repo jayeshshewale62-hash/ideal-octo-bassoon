@@ -7,6 +7,7 @@ import { getConfig } from "@/lib/config";
 import { getSnapshot } from "@/lib/db";
 import { buildDemoSnapshot } from "@/lib/demo";
 import { formatMMSS } from "@/lib/format";
+import { liveOgAlt, liveOgImage, liveOgKey } from "@/lib/og";
 import { DEFAULT_DESCRIPTION, faqJsonLd, webAppJsonLd } from "@/lib/seo";
 
 const cfg = getConfig(Astro.locals);
@@ -17,18 +18,35 @@ const s = snapshot.siteState;
 const cur = snapshot.currentSavior;
 const left = Math.max(0, Math.floor((s.expires_at_ms - snapshot.serverNowMs) / 1000));
 const locked = s.is_locked || left === 0;
+const paused = !locked && s.paused_remaining_ms != null;
 
-const title = locked
+// Live link preview: the image shows the clock as it is right now. Share links carry ?t=…
+// so each share is a new URL that link-preview caches fetch fresh.
+const ogKey = liveOgKey({ paused, locked, remainingSec: left });
+const t = (Astro.url.searchParams.get("t") ?? "").replace(/[^a-z0-9]/gi, "").slice(0, 12);
+const ogUrl = t ? `${cfg.appUrl}/?t=${t}` : undefined;
+
+const title = paused
+  ? "Starting soon: the internet's 60-minute clock — dontletitdie.online"
+  : locked
   ? `The clock died. @${cur?.handle ?? "nobody"} is immortalized forever — dontletitdie.online`
   : "dontletitdie.online — The Internet's 60-Minute Clock. Don't Let It Die.";
-const description = locked
+const pausedDescription =
+  "The internet gets one 60-minute clock. $2 resets it to 60:00, $1 shaves 5 minutes off. If it ever hits 00:00, it dies forever. It starts soon: get notified.";
+const description = paused
+  ? pausedDescription
+  : locked
   ? `The internet's 60-minute clock hit 00:00 and locked forever. ${cur ? `${cur.name} (@${cur.handle}) is the Immortalized Final Savior.` : ""}`
   : cur
     ? `${formatMMSS(left)} left. ${cur.name} (@${cur.handle}) holds the spotlight. Pay $2 to reset the clock to 60:00 and hijack the homepage, $10 for a gold Mega Savior crown, or $1 to sabotage 5 minutes off.`
     : DEFAULT_DESCRIPTION;
 ---
 
-<BaseLayout title={title} description={description} path="/" jsonLd={[webAppJsonLd(cfg.appUrl), faqJsonLd()]}>
+<BaseLayout title={title} description={description} path="/"
+  ogImage={liveOgImage(cfg.appUrl, ogKey)}
+  ogImageAlt={liveOgAlt(ogKey)}
+  ogUrl={ogUrl}
+  jsonLd={[webAppJsonLd(cfg.appUrl), faqJsonLd()]}>
   <Experience client:load initial={snapshot} appUrl={cfg.appUrl}>
     <Faq />
   </Experience>

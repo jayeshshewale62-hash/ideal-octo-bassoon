@@ -19,6 +19,9 @@ interface Props {
   description?: string;
   path?: string;
   ogImage?: string;
+  ogImageAlt?: string;
+  /** og:url when it should differ from the canonical URL (live previews use a cache-busting ?t=). */
+  ogUrl?: string;
   ogType?: "website" | "profile" | "article";
   jsonLd?: unknown[];
   noindex?: boolean;
@@ -30,6 +33,8 @@ const {
   description = DEFAULT_DESCRIPTION,
   path = Astro.url.pathname,
   ogImage = `${appUrl}/og.png`,
+  ogImageAlt = "dontletitdie.online — the internet's 60-minute clock",
+  ogUrl,
   ogType = "website",
   jsonLd = [],
   noindex = false,
@@ -75,15 +80,16 @@ const canonical = `${appUrl}${path === "/" ? "/" : path.replace(/\/+$/, "")}`;
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content={ogType} />
-    <meta property="og:url" content={canonical} />
+    <meta property="og:url" content={ogUrl ?? canonical} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="dontletitdie.online — the internet's 60-minute clock" />
+    <meta property="og:image:alt" content={ogImageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
 
     <link rel="preload" href={clockFont} as="font" type="font/woff2" crossorigin />
 

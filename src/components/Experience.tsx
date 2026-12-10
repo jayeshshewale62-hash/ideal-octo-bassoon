@@ -22,6 +22,7 @@ import CountdownStage, { type Delta, type Floater, type Shock } from "./Countdow
 import HallOfFame from "./HallOfFame";
 import Header from "./Header";
 import SaviorSpotlight from "./SaviorSpotlight";
+import NotifyForm from "./NotifyForm";
 import type { ShareData } from "./ShareModal";
 import StatsStrip from "./StatsStrip";
 
@@ -592,6 +593,7 @@ export default function Experience({
         <CountdownStage
           status={status}
           paused={paused}
+          pausedExtra={<NotifyForm appUrl={appUrl} />}
           activityPerMin={activity}
           reactions={snap.siteState.reactions}
           floaters={floaters}

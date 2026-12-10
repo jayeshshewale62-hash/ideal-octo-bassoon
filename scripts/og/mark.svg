@@ -1,0 +1,25 @@
+<svg width="84" height="84" style="vertical-align:-26px;margin-right:10px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="dlid-body" cx="36%" cy="30%" r="78%">
+      <stop offset="0" stop-color="#334155"/>
+      <stop offset=".55" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#020617"/>
+    </radialGradient>
+    <radialGradient id="dlid-spark" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff7d6"/>
+      <stop offset=".45" stop-color="#fbbf24"/>
+      <stop offset="1" stop-color="#f97316" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M43 15.5c2-4.5 6.5-6.5 10-4.8" fill="none" stroke="#cbd5e1" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="54.5" cy="9.5" r="8.5" fill="url(#dlid-spark)"/>
+  <path d="M54.5 3.2l1.5 4.6 4.6 1.6-4.6 1.6-1.5 4.6-1.6-4.6-4.6-1.6 4.6-1.6z" fill="#fff7d6"/>
+  <rect x="34.5" y="14" width="12" height="9" rx="2.2" transform="rotate(45 40.5 18.5)" fill="#475569"/>
+  <circle cx="27" cy="38" r="24" fill="url(#dlid-body)"/>
+  <circle cx="27" cy="38" r="24" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="1"/>
+  <circle cx="27" cy="38" r="18.5" fill="none" stroke="#10b981" stroke-width="4" stroke-dasharray="102 200" stroke-linecap="round" transform="rotate(-90 27 38)"/>
+  <circle cx="27" cy="38" r="18.5" fill="none" stroke="#ef4444" stroke-width="4" stroke-dasharray="7 200" stroke-dashoffset="-107" stroke-linecap="round" transform="rotate(-90 27 38)"/>
+  <line x1="27" y1="38" x2="23.6" y2="24.8" stroke="#f8fafc" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="27" cy="38" r="3.2" fill="#f8fafc"/>
+  <ellipse cx="17.5" cy="27" rx="5.5" ry="3" transform="rotate(-35 17.5 27)" fill="#fff" opacity=".1"/>
+</svg>
