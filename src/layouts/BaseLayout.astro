@@ -1,5 +1,16 @@
 ---
+// Self-hosted fonts (Latin subset): no third-party connections, no render-blocking font CSS.
+import "@fontsource/inter/latin-400.css";
+import "@fontsource/inter/latin-500.css";
+import "@fontsource/inter/latin-600.css";
+import "@fontsource/inter/latin-700.css";
+import "@fontsource/space-grotesk/latin-500.css";
+import "@fontsource/space-grotesk/latin-700.css";
+import "@fontsource/jetbrains-mono/latin-800.css";
 import "@/styles/global.css";
+// The countdown digits are the largest element: fetch their font with the HTML so they never re-flow.
+import clockFont from "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-800-normal.woff2?url";
+
 import { getConfig } from "@/lib/config";
 import { DEFAULT_DESCRIPTION, SITE_NAME, ldJson } from "@/lib/seo";
 
@@ -74,12 +85,7 @@ const canonical = `${appUrl}${path === "/" ? "/" : path.replace(/\/+$/, "")}`;
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@800&family=Space+Grotesk:wght@500;700&display=swap"
-    />
+    <link rel="preload" href={clockFont} as="font" type="font/woff2" crossorigin />
 
     {jsonLd.map((d) => <script type="application/ld+json" set:html={ldJson(d)} />)}
   </head>

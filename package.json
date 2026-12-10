@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "dontletitdie.online \u2014 a real-time 60-minute internet countdown on Cloudflare Pages + D1.",
+  "description": "dontletitdie.online — a real-time 60-minute internet countdown on Cloudflare Pages + D1.",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
@@ -21,6 +21,9 @@
     "@astrojs/cloudflare": "^12.6.13",
     "@astrojs/react": "^4.4.2",
     "@astrojs/tailwind": "^6.0.2",
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/space-grotesk": "^5.3.1",
     "astro": "^5.18.2",
     "canvas-confetti": "^1.9.4",
     "framer-motion": "^12.23.0",

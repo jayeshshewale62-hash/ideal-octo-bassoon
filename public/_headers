@@ -1,0 +1,21 @@
+# Cloudflare Pages static-asset headers (not applied to server-rendered pages or /api).
+
+# Build output: file names contain a content hash, so a changed file gets a new URL.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Fixed-name images and icons: cache for a day, then revalidate.
+/logo.svg
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/logo.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/favicon.svg
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/apple-touch-icon.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/icon-*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/og.png
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/site.webmanifest
+  Cache-Control: public, max-age=86400

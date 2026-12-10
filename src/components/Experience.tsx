@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useAnimationControls } from "framer-motion";
 import { FlaskConical } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { sound } from "@/lib/audio";
 import { ClockContext, ClockStore, statusFor, useClockOf } from "@/lib/clock-store";
 import { formatMMSS } from "@/lib/format";
@@ -21,10 +21,8 @@ import BattleLog from "./BattleLog";
 import CountdownStage, { type Delta, type Floater, type Shock } from "./CountdownStage";
 import HallOfFame from "./HallOfFame";
 import Header from "./Header";
-import SabotageModal from "./SabotageModal";
-import SaveModal from "./SaveModal";
 import SaviorSpotlight from "./SaviorSpotlight";
-import ShareModal, { type ShareData } from "./ShareModal";
+import type { ShareData } from "./ShareModal";
 import StatsStrip from "./StatsStrip";
 
 type Banner = { id: number; text: string; tone: "emerald" | "gold" | "crimson" | "mono" };
@@ -38,6 +36,15 @@ const sum = (c: Counts) => REACTIONS.reduce((n, e) => n + (c[e] ?? 0), 0);
 const POLL_MS = 3000;
 const POLL_FAST_MS = 1500;
 const FLUSH_MS = 5000;
+
+// The purchase and share windows aren't needed for the first paint: they load in their own
+// chunks, fetched once the page is idle (or on first use, whichever comes first).
+const loadSaveModal = () => import("./SaveModal");
+const loadSabotageModal = () => import("./SabotageModal");
+const loadShareModal = () => import("./ShareModal");
+const SaveModal = lazy(loadSaveModal);
+const SabotageModal = lazy(loadSabotageModal);
+const ShareModal = lazy(loadShareModal);
 
 export default function Experience({
   initial,
@@ -69,6 +76,9 @@ export default function Experience({
   const [saveModal, setSaveModal] = useState<{ open: boolean; tier: "save" | "mega" }>({ open: false, tier: "save" });
   const [sabotageOpen, setSabotageOpen] = useState(false);
   const [share, setShare] = useState<{ open: boolean; data: ShareData | null }>({ open: false, data: null });
+  /** Mount the lazy windows once they've been prefetched or first opened (never during SSR/hydration). */
+  const [modalsReady, setModalsReady] = useState(false);
+  const wantModals = modalsReady || saveModal.open || sabotageOpen || share.open;
 
   const [floaters, setFloaters] = useState<Floater[]>([]);
   const [shocks, setShocks] = useState<Shock[]>([]);
@@ -97,6 +107,19 @@ export default function Experience({
       paused: snap.siteState.paused_remaining_ms,
     });
   }, [store, snap.siteState.expires_at_ms, snap.siteState.is_locked, snap.siteState.paused_remaining_ms]);
+
+  // ── Prefetch the purchase/share windows when the browser is idle ───
+  useEffect(() => {
+    const go = () => {
+      void Promise.all([loadSaveModal(), loadSabotageModal(), loadShareModal()]).then(() => setModalsReady(true));
+    };
+    if ("requestIdleCallback" in window) {
+      const id = window.requestIdleCallback(go, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const t = setTimeout(go, 2500);
+    return () => clearTimeout(t);
+  }, []);
 
   // ── Initial offset from navigation timing (exact HTML arrival) ─────
   useEffect(() => {
@@ -600,20 +623,24 @@ export default function Experience({
         {children}
       </motion.main>
 
-      <SaveModal
-        open={saveModal.open}
-        initialTier={saveModal.tier}
-        onClose={() => setSaveModal((m) => ({ ...m, open: false }))}
-        demo={demo}
-        onDemoSubmit={demoSave}
-      />
-      <SabotageModal open={sabotageOpen} onClose={() => setSabotageOpen(false)} demo={demo} onDemoSubmit={demoSabotage} />
-      <ShareModal
-        open={share.open}
-        data={share.data}
-        appUrl={appUrl}
-        onClose={() => setShare((s) => ({ ...s, open: false }))}
-      />
+      {wantModals && (
+        <Suspense fallback={null}>
+          <SaveModal
+            open={saveModal.open}
+            initialTier={saveModal.tier}
+            onClose={() => setSaveModal((m) => ({ ...m, open: false }))}
+            demo={demo}
+            onDemoSubmit={demoSave}
+          />
+          <SabotageModal open={sabotageOpen} onClose={() => setSabotageOpen(false)} demo={demo} onDemoSubmit={demoSabotage} />
+          <ShareModal
+            open={share.open}
+            data={share.data}
+            appUrl={appUrl}
+            onClose={() => setShare((s) => ({ ...s, open: false }))}
+          />
+        </Suspense>
+      )}
     </ClockContext.Provider>
   );
 }
