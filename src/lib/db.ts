@@ -96,7 +96,7 @@ function lockStatements(db: D1Database, now: number): D1PreparedStatement[] {
  */
 let memo: { version: number; current: Savior | null; top: Savior[]; events: BattleEvent[] } | null = null;
 
-export async function getSnapshot(db: D1Database, now = Date.now()): Promise<Snapshot> {
+export async function getSnapshot(db: D1Database, now = Date.now(), waitlistGoal = 100): Promise<Snapshot> {
   let row = await db.prepare("SELECT * FROM site_state WHERE id = 1").first<Row>();
   if (!row) throw new Error("site_state row missing — run migrations/0001_init.sql");
 
@@ -127,6 +127,9 @@ export async function getSnapshot(db: D1Database, now = Date.now()): Promise<Sna
     };
   }
 
+  // The launch list is only shown before launch, so only count it then.
+  const waitlistCount = siteState.paused_remaining_ms != null ? await countWaitlist(db) : null;
+
   return {
     serverNowMs,
     siteState,
@@ -134,6 +137,8 @@ export async function getSnapshot(db: D1Database, now = Date.now()): Promise<Sna
     longestSurvivors: memo.top,
     recentEvents: memo.events,
     demo: false,
+    waitlistCount,
+    waitlistGoal,
   };
 }
 
@@ -324,4 +329,14 @@ export async function listSitemapSaviors(db: D1Database): Promise<{ id: string; 
     )
     .all<Row>();
   return results.map((r) => ({ id: str(r.id), lastmod: num(r.lastmod) }));
+}
+
+/** Launch-list size. Falls back to 0 if the table doesn't exist yet (migration 0004 not run). */
+export async function countWaitlist(db: D1Database): Promise<number> {
+  try {
+    const r = await db.prepare("SELECT COUNT(*) AS n FROM waitlist").first<{ n: number }>();
+    return Number(r?.n ?? 0);
+  } catch {
+    return 0;
+  }
 }

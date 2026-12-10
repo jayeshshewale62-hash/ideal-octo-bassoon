@@ -85,6 +85,8 @@ export function buildDemoSnapshot(now: number): Snapshot {
   return {
     serverNowMs: now,
     demo: true,
+    waitlistCount: null,
+    waitlistGoal: 100,
     siteState: {
       expires_at_ms: expires,
       is_locked: false,

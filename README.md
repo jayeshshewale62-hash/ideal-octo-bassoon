@@ -95,6 +95,12 @@ While the clock is paused, the home page shows an email sign-up under the clock.
 table (`POST /api/waitlist`, with a honeypot, a minimum time on the page and 5 tries per IP per 10 minutes). A
 `?ref=` on the visitor's link is stored with the address, so you can see which posts brought people in.
 
+Above the form, a progress card shows "N / 100 joined" and the spots left. The goal is `PUBLIC_WAITLIST_GOAL`
+(a Pages variable, default 100). The count is in `/api/state` as `waitlistCount` / `waitlistGoal` (counted only
+while the clock is paused; `null` once it runs) and updates instantly after a sign-up, which returns the new count,
+the visitor's place in line and whether they were already on the list. Reaching the goal does **not** start the
+clock by itself: run `npm run clock:start` when you're ready.
+
 ```bash
 npm run waitlist                  # how many signed up, plus the latest 20
 npm run waitlist -- --csv         # also save every address to waitlist.csv

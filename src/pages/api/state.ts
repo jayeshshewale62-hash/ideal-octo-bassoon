@@ -26,7 +26,7 @@ export const GET: APIRoute = async ({ locals, request }) => {
   }
 
   try {
-    const snap = await getSnapshot(cfg.db!);
+    const snap = await getSnapshot(cfg.db!, Date.now(), cfg.waitlistGoal);
     const res = json(snap, { cache: CACHE_CONTROL });
     if (cache) waitUntil(locals, cache.put(key, res.clone()));
     return res;

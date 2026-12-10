@@ -593,7 +593,7 @@ export default function Experience({
         <CountdownStage
           status={status}
           paused={paused}
-          pausedExtra={<NotifyForm appUrl={appUrl} />}
+          pausedExtra={<NotifyForm appUrl={appUrl} count={snap.waitlistCount ?? null} goal={snap.waitlistGoal || 100} />}
           activityPerMin={activity}
           reactions={snap.siteState.reactions}
           floaters={floaters}

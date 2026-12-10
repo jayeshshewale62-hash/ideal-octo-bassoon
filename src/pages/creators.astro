@@ -2,9 +2,24 @@
 import Backdrop from "@/components/Backdrop.astro";
 import SiteFooter from "@/components/SiteFooter.astro";
 import SiteHeader from "@/components/SiteHeader.astro";
+import NotifyForm from "@/components/NotifyForm";
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import { getConfig } from "@/lib/config";
+import { getSnapshot } from "@/lib/db";
 
-Astro.response.headers.set("Cache-Control", "public, max-age=300, s-maxage=3600");
+const cfg = getConfig(Astro.locals);
+// Before launch, show the launch list with its live count (so keep the cache short).
+let prelaunch: { count: number | null; goal: number } | null = null;
+if (!cfg.demo && cfg.db) {
+  try {
+    const snap = await getSnapshot(cfg.db, Date.now(), cfg.waitlistGoal);
+    if (snap.siteState.paused_remaining_ms != null && !snap.siteState.is_locked)
+      prelaunch = { count: snap.waitlistCount, goal: snap.waitlistGoal };
+  } catch (err) {
+    console.error("[creators]", err);
+  }
+}
+Astro.response.headers.set("Cache-Control", prelaunch ? "public, max-age=15" : "public, max-age=300");
 
 const gets = [
   ["📣", "Your page on the homepage", "Your name, @handle and a big button to your YouTube, Instagram, X or TikTok, front and centre for everyone watching the clock."],
@@ -46,6 +61,16 @@ const faq = [
       One clock, shared by everyone. Whoever saved it last owns the homepage, with their link, their video and their
       message, until someone else saves it. Cheaper than a coffee, and a lot more fun than an ad.
     </p>
+    {
+      prelaunch && (
+        <section aria-labelledby="launch-title" class="mt-8">
+          <h2 id="launch-title" class="text-center font-mono text-[11px] uppercase tracking-[0.24em] text-sky-300">
+            The clock hasn't started yet
+          </h2>
+          <NotifyForm client:load appUrl={cfg.appUrl} count={prelaunch.count} goal={prelaunch.goal} />
+        </section>
+      )
+    }
     <div class="mt-7 flex flex-wrap gap-3">
       <a href="/?ref=creators" class="arcade arcade-emerald h-14 px-6 text-lg">Claim the spotlight · $2</a>
       <a href="/rules" class="inline-flex h-14 items-center rounded-2xl border border-white/15 bg-white/[0.06] px-5 font-semibold text-white hover:bg-white/[0.12]">How the clock works</a>

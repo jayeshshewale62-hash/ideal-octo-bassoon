@@ -3,6 +3,8 @@
 interface Env {
   DB?: D1Database;
   PUBLIC_APP_URL?: string;
+  /** Launch-list goal shown on the pre-launch progress bar (default 100). */
+  PUBLIC_WAITLIST_GOAL?: string;
   DODO_PAYMENTS_API_KEY?: string;
   DODO_PAYMENTS_WEBHOOK_SECRET?: string;
   DODO_PAYMENTS_ENVIRONMENT?: string;

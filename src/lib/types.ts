@@ -59,6 +59,10 @@ export interface Snapshot {
   longestSurvivors: Savior[];
   recentEvents: BattleEvent[];
   demo: boolean;
+  /** Launch-list sign-ups. Counted only while the clock is paused before launch, otherwise null. */
+  waitlistCount: number | null;
+  /** Sign-ups needed to unlock the clock (PUBLIC_WAITLIST_GOAL, default 100). */
+  waitlistGoal: number;
 }
 
 export const PRICES_CENTS: Record<CheckoutKind, number> = { save: 200, mega: 1000, sabotage: 100 };

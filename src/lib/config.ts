@@ -3,6 +3,7 @@ export interface AppConfig {
   db: D1Database | null;
   appUrl: string;
   demo: boolean;
+  waitlistGoal: number;
   dodo: {
     apiKey: string;
     webhookSecret: string;
@@ -39,8 +40,15 @@ export function getConfig(locals: App.Locals): AppConfig {
     db,
     appUrl: (real(env.PUBLIC_APP_URL) || DEFAULT_APP_URL).replace(/\/+$/, ""),
     demo: env.FORCE_DEMO === "true" || !db || !dodoReady,
+    waitlistGoal: parseGoal(env.PUBLIC_WAITLIST_GOAL),
     dodo,
   };
+}
+
+export const DEFAULT_WAITLIST_GOAL = 100;
+function parseGoal(v: string | undefined): number {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n >= 1 && n <= 1_000_000 ? n : DEFAULT_WAITLIST_GOAL;
 }
 
 export function json(data: unknown, init: ResponseInit & { cache?: string } = {}): Response {

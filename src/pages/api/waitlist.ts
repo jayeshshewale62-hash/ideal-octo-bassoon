@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { getConfig, json } from "@/lib/config";
+import { countWaitlist } from "@/lib/db";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
 import { joinWaitlist, parseWaitlist } from "@/lib/waitlist";
 
@@ -15,16 +16,17 @@ export const POST: APIRoute = async ({ locals, request }) => {
     return json({ error: "Bad request." }, { status: 400 });
   }
   const parsed = parseWaitlist(body);
-  if (!parsed.ok) {
-    if (parsed.spam) return json({ ok: true });
-    return json({ error: parsed.error }, { status: 422 });
-  }
-  if (!cfg.db) return json({ ok: true, demo: true });
+  if (!parsed.ok && !parsed.spam) return json({ error: parsed.error }, { status: 422 });
+  const goal = cfg.waitlistGoal;
+  if (!cfg.db) return json({ ok: true, demo: true, waitlistCount: 0, waitlistGoal: goal, position: null, alreadySubscribed: false });
+  // Bots get a normal-looking answer, but nothing is saved.
+  if (!parsed.ok)
+    return json({ ok: true, waitlistCount: await countWaitlist(cfg.db), waitlistGoal: goal, position: null, alreadySubscribed: false });
   try {
-    await joinWaitlist(cfg.db, parsed.email, parsed.ref);
+    const r = await joinWaitlist(cfg.db, parsed.email, parsed.ref);
+    return json({ ok: true, waitlistCount: r.count, waitlistGoal: goal, position: r.position, alreadySubscribed: r.alreadySubscribed });
   } catch (err) {
     console.error("[waitlist]", err);
     return json({ error: "Couldn't save that right now. Please try again." }, { status: 500 });
   }
-  return json({ ok: true });
 };

@@ -17,10 +17,28 @@ export function parseWaitlist(body: unknown, now = Date.now()): WaitlistResult {
   return { ok: true, email, ref };
 }
 
-/** Saves the address. Signing up twice is fine: the first sign-up is kept. */
-export async function joinWaitlist(db: D1Database, email: string, ref: string, now = Date.now()): Promise<void> {
-  await db
-    .prepare(`INSERT INTO waitlist (email, created_at_ms, ref) VALUES (?1, ?2, ?3) ON CONFLICT(email) DO NOTHING`)
-    .bind(email, now, ref)
-    .run();
+export interface JoinResult {
+  /** Sign-ups in total, including this one. */
+  count: number;
+  /** This address's place in line (1 = first to sign up). */
+  position: number;
+  alreadySubscribed: boolean;
+}
+
+/** Saves the address (INSERT OR IGNORE: signing up twice keeps the first sign-up) in one round trip. */
+export async function joinWaitlist(db: D1Database, email: string, ref: string, now = Date.now()): Promise<JoinResult> {
+  const [ins, total, place] = await db.batch<{ email?: string; n?: number }>([
+    db
+      .prepare("INSERT OR IGNORE INTO waitlist (email, created_at_ms, ref) VALUES (?1, ?2, ?3) RETURNING email")
+      .bind(email, now, ref),
+    db.prepare("SELECT COUNT(*) AS n FROM waitlist"),
+    db
+      .prepare("SELECT COUNT(*) AS n FROM waitlist WHERE rowid <= (SELECT rowid FROM waitlist WHERE email = ?1)")
+      .bind(email),
+  ]);
+  return {
+    count: Number(total.results[0]?.n ?? 0),
+    position: Number(place.results[0]?.n ?? 0),
+    alreadySubscribed: ins.results.length === 0,
+  };
 }

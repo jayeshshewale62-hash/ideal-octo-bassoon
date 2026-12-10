@@ -11,7 +11,7 @@ import { liveOgAlt, liveOgImage, liveOgKey } from "@/lib/og";
 import { DEFAULT_DESCRIPTION, faqJsonLd, webAppJsonLd } from "@/lib/seo";
 
 const cfg = getConfig(Astro.locals);
-const snapshot = cfg.demo ? buildDemoSnapshot(Date.now()) : await getSnapshot(cfg.db!);
+const snapshot = cfg.demo ? buildDemoSnapshot(Date.now()) : await getSnapshot(cfg.db!, Date.now(), cfg.waitlistGoal);
 Astro.response.headers.set("Cache-Control", "no-store");
 
 const s = snapshot.siteState;
