@@ -12,6 +12,8 @@ import {
   type ContactInput,
   type ContactTopic,
 } from "@/lib/contact";
+import { waitUntil } from "@/lib/http";
+import { notifyNewContactMessage } from "@/lib/notify";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
 
 Astro.response.headers.set("Cache-Control", "no-store");
@@ -56,6 +58,8 @@ if (Astro.request.method === "POST") {
     } else {
       try {
         await saveContactMessage(cfg.db, parsed.data);
+        // Email alert in the background: the visitor's redirect doesn't wait for it.
+        waitUntil(Astro.locals, notifyNewContactMessage(Astro.locals.runtime?.env ?? {}, parsed.data, cfg.appUrl));
         return Astro.redirect("/contact?sent=1", 303);
       } catch (err) {
         console.error("[contact]", err);

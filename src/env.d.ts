@@ -10,6 +10,13 @@ interface Env {
   DODO_PRODUCT_ID_MEGA?: string;
   DODO_PRODUCT_ID_SABOTAGE?: string;
   FORCE_DEMO?: string;
+  /** Contact-form email alerts via Resend (optional; alerts are off until both are set). */
+  RESEND_API_KEY?: string;
+  CONTACT_NOTIFY_TO?: string;
+  /** Optional sender, e.g. "dontletitdie.online <alerts@dontletitdie.online>" once the domain is verified in Resend. */
+  CONTACT_NOTIFY_FROM?: string;
+  /** Optional API base override (tests only). */
+  RESEND_API_BASE?: string;
 }
 
 type Runtime = import("@astrojs/cloudflare").Runtime<Env>;

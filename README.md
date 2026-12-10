@@ -74,6 +74,20 @@ npm run messages -- --all         # the latest 50
 npm run messages -- --mark-read   # show unread, then mark them read
 ```
 
+**Email alerts (optional, free):** create a [Resend](https://resend.com) account with the address that should
+receive alerts, create an API key, then set two Pages secrets and redeploy:
+
+```bash
+P="--project-name dontletitdie-online"
+npx wrangler pages secret put RESEND_API_KEY     $P   # re_…
+npx wrangler pages secret put CONTACT_NOTIFY_TO  $P   # the email address of your Resend account
+```
+
+Alerts come from Resend's shared test sender, which can only deliver to your Resend account's own address. To send
+from your domain or to other addresses, verify `dontletitdie.online` in Resend (Domains → Add, then add its DNS
+records in Cloudflare) and set `CONTACT_NOTIFY_FROM`, e.g. `dontletitdie.online <alerts@dontletitdie.online>`.
+Each alert's Reply-To is the visitor, so replying answers them directly. If sending fails, the message is still saved.
+
 ### Controlling the clock
 
 | Command                  | What it does                                                                 |
@@ -229,6 +243,7 @@ migrations/0002_pause.sql       launch pause column
 migrations/0003_contact.sql     contact form messages
 src/pages/contact.astro         contact form (no JavaScript needed)
 scripts/messages.mjs            read contact form messages
+src/lib/notify.ts               email alert for new messages (Resend)
 scripts/clock.mjs               hold / start / pause / status for the clock
 wrangler.toml                   Pages config + D1 binding (DB)
 src/pages/index.astro           SSR homepage (React island + static FAQ)
