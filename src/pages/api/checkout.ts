@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { getConfig, json } from "@/lib/config";
+import { claimCooldown, cooldownKeys, cooldownSeconds, releaseCooldown } from "@/lib/cooldown";
 import { createCheckoutSession, DodoError } from "@/lib/dodo";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
 import { moderateLinks, moderateText } from "@/lib/moderation";
@@ -67,6 +68,27 @@ export const POST: APIRoute = async ({ locals, request }) => {
   // Links the spotlight to this browser's push subscription (dethroned / sabotaged alerts).
   if (typeof body.pushId === "string" && /^[0-9a-f]{32}$/.test(body.pushId)) metadata.push_id = body.pushId;
 
+  // Per-user sabotage cooldown, checked and claimed BEFORE any checkout session exists, so a user
+  // on cooldown is never charged. Claimed last, after every other check, so a rejected request
+  // never starts one.
+  const env = (locals.runtime?.env ?? {}) as Env;
+  const cooldown = cooldownSeconds(env);
+  let claim: { keys: string[]; previous: Map<string, number | null>; at: number } | null = null;
+  if (input.kind === "sabotage") {
+    const keys = await cooldownKeys((env.COOLDOWN_SALT || "").trim() || cfg.dodo.webhookSecret, clientIp(request), body.clientId);
+    const at = Date.now();
+    const r = await claimCooldown(cfg.db!, keys, cooldown, at);
+    if (!r.ok) {
+      return json(
+        { error: "Sabotage cooldown active", retryAfterSeconds: r.retryAfterSeconds },
+        { status: 429, headers: { "Retry-After": String(r.retryAfterSeconds) } },
+      );
+    }
+    claim = { keys, previous: r.previous, at };
+    // The webhook moves the cooldown to the moment the sabotage is actually applied.
+    metadata.cd_keys = keys.join(",");
+  }
+
   const ret =
     input.kind === "sabotage"
       ? `${cfg.appUrl}/?sabotaged=1&h=${encodeURIComponent(input.handle)}`
@@ -74,9 +96,11 @@ export const POST: APIRoute = async ({ locals, request }) => {
 
   try {
     const { checkoutUrl } = await createCheckoutSession(cfg, { kind: input.kind, returnUrl: ret, metadata });
-    return json({ url: checkoutUrl });
+    return json(claim ? { url: checkoutUrl, cooldownSeconds: cooldown } : { url: checkoutUrl });
   } catch (err) {
     console.error("[checkout]", err);
+    // No session, no charge: don't leave the user on a cooldown for a sabotage that can't happen.
+    if (claim) await releaseCooldown(cfg.db!, claim.previous, claim.at).catch((e) => console.error("[checkout] release", e));
     // Visitors get a plain message. The short reference (provider status + mode, never the
     // provider's text or our key) lets the owner tell a bad key (401), an account that isn't
     // live yet (403) or a wrong product ID (404/422) apart from a screenshot.

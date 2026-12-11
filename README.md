@@ -62,6 +62,7 @@ npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0004
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0005_moderation.sql
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0006_twitch.sql
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0007_push.sql
+npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0008_sabotage_cooldown.sql
 ```
 
 `0001` creates `site_state` (singleton `id = 1`), `saviors` and `battle_events` (`payment_id UNIQUE`) and is
@@ -303,6 +304,27 @@ re-validated URL. Creator links carry `rel="noopener noreferrer ugc"`.
 
 ---
 
+## ⏳ Sabotage cooldown
+
+Each person can buy a $1 sabotage once every `SABOTAGE_COOLDOWN_SECONDS` (default **180**), so nobody can drain a
+creator's spotlight with rapid-fire or scripted sabotages.
+
+- **Checked before payment.** `/api/checkout` checks and claims the cooldown after every other check and *before* it
+  creates the Dodo checkout session, so a user on cooldown is never charged. While it runs the endpoint answers
+  `429 { "error": "Sabotage cooldown active", "retryAfterSeconds": N }` with a `Retry-After` header.
+- **Who is "a person".** Two keys, each `HMAC-SHA256(secret, …)`: the client IP, and a random browser id from
+  `localStorage`. Either on cooldown blocks. The secret is `COOLDOWN_SALT` if set, else the Dodo webhook secret, so
+  the `sabotage_cooldowns` table holds no IP addresses and can't be reversed into them. Expired rows are deleted as
+  new ones arrive.
+- **Atomic.** The claim is a conditional upsert in one D1 transaction, so parallel tabs can't all get through. If Dodo
+  can't create the session, the claim is released. When the payment lands, the webhook moves the cooldown to the
+  moment the sabotage was applied (after its signature check, and without changing its response).
+- **UI.** The Shave button shows "On cooldown 2m 45s" and is disabled; the end time is kept in `localStorage` so it
+  survives a refresh. The server stays the source of truth.
+
+Note: the cooldown starts when the checkout opens, so someone who abandons a sabotage checkout waits out the
+cooldown before trying again. Visitors behind one shared IP (an office, some mobile networks) share the IP key.
+
 ## 🏅 Creator rewards
 
 - **Savior Reward pill** (`src/components/RewardBadge.tsx`) under the clock's buttons: tapping it scrolls to the
@@ -353,6 +375,9 @@ migrations/0004_waitlist.sql    launch list
 migrations/0005_moderation.sql  community reports
 migrations/0006_twitch.sql      adds Twitch to the allowed platforms and the video_ref column
 migrations/0007_push.sql        web push subscriptions, spotlight owners, alert queue
+migrations/0008_sabotage_cooldown.sql  per-user $1 sabotage cooldown
+src/lib/cooldown.ts             sabotage cooldown: hashed keys, atomic claim, release, webhook update
+src/lib/sabotage-cooldown.ts    browser side: localStorage end time, countdown hook
 public/sw.js                    service worker: shows push notifications
 src/lib/webpush.ts              Web Push encryption + VAPID signing (Web Crypto)
 src/lib/push.ts                 subscriptions, clock alerts, batched sending

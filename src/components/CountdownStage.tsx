@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Crown, Lock, RotateCcw, Skull } from "lucide-react";
+import { Crown, Hourglass, Lock, RotateCcw, Skull } from "lucide-react";
 import { memo, type ReactNode } from "react";
 import { statusFor, useClock } from "@/lib/clock-store";
 import { formatClock, formatCount } from "@/lib/format";
 import { CLOCK_DURATION_MS, REACTIONS, type ClockStatus, type Reaction } from "@/lib/types";
+import { formatWait, useSabotageCooldown } from "@/lib/sabotage-cooldown";
 import RewardBadge from "./RewardBadge";
 
 export interface Floater {
@@ -147,6 +148,46 @@ function ReactionDock({
           </span>
         </motion.button>
       ))}
+    </div>
+  );
+}
+
+/**
+ * "Shave 5:00 off" with the per-user cooldown: while it runs the button is disabled and shows the
+ * wait. Its own component, so the once-a-second tick doesn't re-render the whole stage.
+ */
+function SabotageButton({ onSabotage, disabled }: { onSabotage: () => void; disabled: boolean }) {
+  const wait = useSabotageCooldown();
+  const cooling = wait > 0;
+  return (
+    <div className="order-2 flex flex-col sm:order-1">
+      <button
+        onClick={onSabotage}
+        disabled={disabled || cooling}
+        aria-describedby={cooling ? "sabotage-cooldown" : undefined}
+        className="arcade arcade-crimson h-14 w-full flex-col gap-0 text-[15px] sm:h-[72px] sm:text-base"
+      >
+        {cooling ? (
+          <>
+            <span className="flex items-center gap-1.5 text-[13px] sm:text-sm">
+              <Hourglass className="h-4 w-4" strokeWidth={2.6} /> On cooldown
+            </span>
+            <span className="font-mono text-xs tabular-nums opacity-90">{formatWait(wait)}</span>
+          </>
+        ) : (
+          <>
+            <span className="flex items-center gap-1.5">
+              <Skull className="h-4 w-4" strokeWidth={2.6} /> Shave 5:00 off
+            </span>
+            <span className="font-mono text-xs opacity-90">$1</span>
+          </>
+        )}
+      </button>
+      {cooling && (
+        <p id="sabotage-cooldown" role="status" className="mt-1.5 text-center font-mono text-[11px] tabular-nums text-red-200/90">
+          Sabotage cooldown: {formatWait(wait)}
+        </p>
+      )}
     </div>
   );
 }
@@ -309,16 +350,7 @@ export default function CountdownStage({
           Reset to 60:00
           <span className="rounded-lg bg-black/20 px-1.5 py-0.5 font-mono text-base">$2</span>
         </button>
-        <button
-          onClick={onSabotage}
-          disabled={disabled}
-          className="arcade arcade-crimson order-2 h-14 flex-col gap-0 text-[15px] sm:order-1 sm:h-[72px] sm:text-base"
-        >
-          <span className="flex items-center gap-1.5">
-            <Skull className="h-4 w-4" strokeWidth={2.6} /> Shave 5:00 off
-          </span>
-          <span className="font-mono text-xs opacity-90">$1</span>
-        </button>
+        <SabotageButton onSabotage={onSabotage} disabled={disabled} />
         <button
           onClick={onMega}
           disabled={disabled}

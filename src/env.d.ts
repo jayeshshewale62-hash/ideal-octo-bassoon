@@ -28,6 +28,10 @@ interface Env {
   VAPID_SUBJECT?: string;
   /** Shared with the push cron Worker, which calls /api/push/tick every minute (24+ characters). */
   PUSH_CRON_SECRET?: string;
+  /** Seconds between $1 sabotages per user (default 180). */
+  SABOTAGE_COOLDOWN_SECONDS?: string;
+  /** Optional secret for hashing cooldown keys (falls back to DODO_PAYMENTS_WEBHOOK_SECRET). */
+  COOLDOWN_SALT?: string;
   /** Tests only: accept http://127.0.0.1 push endpoints. */
   PUSH_ALLOW_LOCAL_ENDPOINTS?: string;
 }

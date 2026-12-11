@@ -18,7 +18,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What does a $1 sabotage do?",
-    a: "A sabotage shaves 5:00 off the global clock and shakes every screen watching. A 10-second panic floor means a sabotage can never push the clock below 00:10, so saviors always get a final clutch window. With 10 seconds or less left, a sabotage only taunts.",
+    a: "A sabotage shaves 5:00 off the global clock and shakes every screen watching. A 10-second panic floor means a sabotage can never push the clock below 00:10, so saviors always get a final clutch window. With 10 seconds or less left, a sabotage only taunts. To stop anyone draining a creator's spotlight with rapid-fire sabotages, each person can sabotage once every 3 minutes; the wait is checked before checkout, so you're never charged for a sabotage that can't happen.",
   },
   {
     q: "Can saving the clock send organic traffic to my channel?",

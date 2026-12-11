@@ -1,6 +1,7 @@
-import { Loader2, Lock, ShieldAlert, Skull } from "lucide-react";
+import { Hourglass, Loader2, Lock, ShieldAlert, Skull } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Platform } from "@/lib/types";
+import { browserId, formatWait, startCooldown, useSabotageCooldown } from "@/lib/sabotage-cooldown";
 import { LIMITS, validateCheckout, type SabotageInput } from "@/lib/validate";
 import Modal from "./Modal";
 import PolicyAgree from "./PolicyAgree";
@@ -23,6 +24,8 @@ export default function SabotageModal({
   const [agree, setAgree] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const wait = useSabotageCooldown();
+  const cooling = !demo && wait > 0;
 
   useEffect(() => {
     if (open) {
@@ -38,15 +41,24 @@ export default function SabotageModal({
     if (!agree) return setError("Please tick the box to agree to the Listing Moderation Policy.");
     setError(null);
     if (demo) return onDemoSubmit(parsed.data as SabotageInput);
+    if (cooling) return;
     setBusy(true);
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: "sabotage", handle, platform, message, agreePolicy: agree }),
+        body: JSON.stringify({ kind: "sabotage", handle, platform, message, agreePolicy: agree, clientId: browserId() }),
       });
-      const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+      const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string; retryAfterSeconds?: number; cooldownSeconds?: number };
+      if (res.status === 429 && typeof json.retryAfterSeconds === "number") {
+        // The server says this user is still cooling down: show the wait here and on the button.
+        startCooldown(json.retryAfterSeconds);
+        setBusy(false);
+        return;
+      }
       if (!res.ok || !json.url) throw new Error(json.error || `Checkout failed (HTTP ${res.status}).`);
+      // The cooldown starts with the checkout (the server already counts it).
+      if (typeof json.cooldownSeconds === "number") startCooldown(json.cooldownSeconds);
       window.location.href = json.url;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Checkout failed.");
@@ -63,7 +75,7 @@ export default function SabotageModal({
             Instantly removes <b className="text-white">5 minutes</b> from the global clock and shakes every screen on
             earth. <b className="text-white">10-second panic floor:</b> a sabotage can never push the clock below{" "}
             <span className="font-mono text-white">00:10</span>, so saviors always get a clutch window. If 10 seconds or
-            less remain, it does nothing but taunt.
+            less remain, it does nothing but taunt. <b className="text-white">One sabotage per person every few minutes.</b>
           </div>
         </div>
 
@@ -103,9 +115,19 @@ export default function SabotageModal({
 
         {error && <p role="alert" className="rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm text-red-200">{error}</p>}
 
-        <button type="submit" disabled={busy} className="arcade arcade-crimson h-14 w-full text-lg">
-          {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Skull className="h-5 w-5" />}
-          {busy ? "Opening checkout…" : demo ? "Simulate $1 sabotage" : "Pay $1 & sabotage"}
+        {cooling && (
+          <p role="status" className="flex items-center gap-2 rounded-xl border border-amber-300/40 bg-amber-400/10 px-3 py-2 text-sm text-amber-100">
+            <Hourglass className="h-4 w-4 shrink-0 text-amber-300" />
+            <span>
+              Sabotage cooldown active. You can sabotage again in{" "}
+              <span className="font-mono font-bold tabular-nums text-white">{formatWait(wait)}</span>. You weren't charged.
+            </span>
+          </p>
+        )}
+
+        <button type="submit" disabled={busy || cooling} className="arcade arcade-crimson h-14 w-full text-lg">
+          {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : cooling ? <Hourglass className="h-5 w-5" /> : <Skull className="h-5 w-5" />}
+          {busy ? "Opening checkout…" : cooling ? `Cooldown ${formatWait(wait)}` : demo ? "Simulate $1 sabotage" : "Pay $1 & sabotage"}
         </button>
         <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500">
           <Lock className="h-3 w-3" />

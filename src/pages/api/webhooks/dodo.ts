@@ -7,6 +7,7 @@ import { validateCheckout, type SabotageInput, type SaveInput } from "@/lib/vali
 import { parseRef, videoPageUrl } from "@/lib/video";
 import { waitUntil } from "@/lib/http";
 import { isSubId, linkOwner, MESSAGES, notifyOwner, vapidFromEnv } from "@/lib/push";
+import { markSabotageApplied } from "@/lib/cooldown";
 import { verifyStandardWebhook, WebhookVerificationError } from "@/lib/webhook";
 
 interface DodoWebhook {
@@ -85,6 +86,13 @@ export const POST: APIRoute = async ({ locals, request }) => {
         ? await applySabotagePayment(cfg.db!, input as SabotageInput, paymentId, PRICES_CENTS.sabotage)
         : await applySavePayment(cfg.db!, input as SaveInput, paymentId, PRICES_CENTS[input.kind]);
     if (result.status === "locked") console.warn("[webhook] payment after lock — refund manually:", paymentId);
+    // Restart the buyer's sabotage cooldown from the moment it actually landed (never affects the response).
+    if (input.kind === "sabotage" && result.status === "applied" && typeof meta.cd_keys === "string") {
+      waitUntil(
+        locals,
+        markSabotageApplied(cfg.db!, meta.cd_keys.split(",")).catch((err) => console.error("[webhook] cooldown", err)),
+      );
+    }
     const vapid = vapidFromEnv((locals.runtime?.env ?? {}) as Env);
     if (result.status === "applied" && vapid) {
       const db = cfg.db!;
