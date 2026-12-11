@@ -66,7 +66,7 @@ export default function Header({
         <a href="/" className="flex min-w-0 items-center gap-2" aria-label="dontletitdie.online home">
           <BombLogo className="h-9 w-9 shrink-0 sm:h-11 sm:w-11" />
           <span className="truncate font-display text-[15px] font-bold tracking-tightest text-white min-[400px]:text-[17px] sm:text-lg">
-            dontletitdie<span className="text-slate-500">.online</span>
+            Dontletitdie
           </span>
         </a>
         <span
