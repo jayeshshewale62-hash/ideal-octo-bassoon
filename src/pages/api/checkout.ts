@@ -2,6 +2,7 @@ import type { APIRoute } from "astro";
 import { getConfig, json } from "@/lib/config";
 import { createCheckoutSession, DodoError } from "@/lib/dodo";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
+import { moderateLinks, moderateText } from "@/lib/moderation";
 import { validateCheckout } from "@/lib/validate";
 
 export const POST: APIRoute = async ({ locals, request }) => {
@@ -21,9 +22,23 @@ export const POST: APIRoute = async ({ locals, request }) => {
     return json({ error: "Invalid request." }, { status: 400 });
   }
 
+  // Listing Moderation Policy (/moderation): the buyer must accept it, and every submission is
+  // checked (link allowlist, no shorteners, prohibited terms, no links in text) before any payment.
+  if (body.agreePolicy !== true) {
+    return json(
+      { error: "Please tick the box to agree to the Listing Moderation Policy.", field: "agreePolicy" },
+      { status: 400 },
+    );
+  }
+  const links = moderateLinks(body);
+  if (!links.ok) return json({ error: links.error, field: links.field, policy: links.reason }, { status: 400 });
+
   const parsed = validateCheckout(body);
   if (!parsed.ok) return json({ error: parsed.error, field: parsed.field }, { status: 422 });
   const input = parsed.data;
+
+  const text = moderateText(input, input.kind);
+  if (!text.ok) return json({ error: text.error, field: text.field, policy: text.reason }, { status: 400 });
 
   // Never take money for a dead clock.
   const state = await cfg.db!

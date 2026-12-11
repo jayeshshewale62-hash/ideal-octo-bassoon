@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
+import { Flag } from "lucide-react";
 import { useNowSec } from "@/lib/clock-store";
 import { formatAgo, formatMMSS } from "@/lib/format";
 import type { BattleEvent } from "@/lib/types";
@@ -11,7 +12,7 @@ const KIND = {
   sabotage: { tag: "💀 SABOTAGE", cls: "border-l-red-500 bg-red-500/[0.06]", tagCls: "text-red-300 bg-red-500/15" },
 } as const;
 
-export default function BattleLog({ events }: { events: BattleEvent[] }) {
+export default function BattleLog({ events, onReport }: { events: BattleEvent[]; onReport?: (e: BattleEvent) => void }) {
   const nowSec = useNowSec();
   return (
     <section id="battle-log" aria-labelledby="log-title" className="mx-auto w-full max-w-3xl px-3 sm:px-6">
@@ -39,7 +40,7 @@ export default function BattleLog({ events }: { events: BattleEvent[] }) {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ type: "spring", stiffness: 400, damping: 32 }}
-                  className={`rounded-xl border-l-[3px] px-3 py-2.5 ${k.cls}`}
+                  className={`group rounded-xl border-l-[3px] px-3 py-2.5 ${k.cls}`}
                 >
                   <div className="flex items-center gap-2 text-xs">
                     <span className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-extrabold tracking-wide ${k.tagCls}`}>
@@ -50,6 +51,17 @@ export default function BattleLog({ events }: { events: BattleEvent[] }) {
                     <span className="ml-auto shrink-0 font-mono text-[10px] text-slate-500">
                       {formatAgo(e.created_at_ms, nowSec * 1000)}
                     </span>
+                    {onReport && (
+                      <button
+                        type="button"
+                        onClick={() => onReport(e)}
+                        className="-my-1 shrink-0 rounded p-1 text-slate-600 opacity-60 transition hover:text-red-300 hover:opacity-100 focus-visible:opacity-100 group-hover:opacity-100"
+                        aria-label={`Report @${e.actor_handle}'s entry`}
+                        title="Report"
+                      >
+                        <Flag className="h-3 w-3" />
+                      </button>
+                    )}
                   </div>
                   <div className="mt-1 flex items-baseline justify-between gap-3">
                     <p className="min-w-0 truncate text-[13px] text-slate-300">{e.message || <span className="text-slate-600">—</span>}</p>

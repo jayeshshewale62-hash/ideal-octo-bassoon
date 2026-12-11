@@ -59,6 +59,7 @@ npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0001
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0002_pause.sql
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0003_contact.sql
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0004_waitlist.sql
+npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0005_moderation.sql
 ```
 
 `0001` creates `site_state` (singleton `id = 1`), `saviors` and `battle_events` (`payment_id UNIQUE`) and is
@@ -255,13 +256,28 @@ re-validated URL. Creator links carry `rel="noopener noreferrer ugc"`.
 
 ## 🧹 Moderation
 
+Public policy: `/moderation` (linked from the footer, `/rules` and both checkout windows).
+
+**Before checkout** (`src/lib/moderation.ts`, called by `/api/checkout` before any Dodo session):
+the buyer must tick "I agree to the Listing Moderation Policy" (`agreePolicy: true`); links must be `https://` on
+youtube.com, youtu.be, instagram.com, x.com, twitter.com or tiktok.com, never a shortener or link-in-bio page; and the
+name, handle and message/taunt are checked for embedded links or emails and a prohibited-terms filter (adult,
+gambling, scams, hate, fake engagement). Failures return `400` with the reason and nothing is charged.
+
+**Reports:** the Report button on the spotlight and on battle-log entries posts to `/api/report`
+(`moderation_reports` table, `migrations/0005_moderation.sql`). Each report emails `CONTACT_NOTIFY_TO` if Resend is
+set up, so you can keep the 24-hour review promise.
+
+**Admin:** set a Pages secret `ADMIN_MODERATION_SECRET` (16+ characters), redeploy, then sign in at
+`/admin/moderation` to see open reports (oldest first) and 1-click hide, unhide or dismiss any savior or battle-log
+entry. Hiding a save hides its battle-log entry too. Scripts can call the API directly:
+
 ```bash
-npx wrangler d1 execute dontletitdie-online-db --remote --command \
-  "UPDATE saviors SET is_hidden = 1 WHERE handle = 'badactor'; UPDATE battle_events SET is_hidden = 1 WHERE actor_handle = 'badactor'"
+curl -X POST https://dontletitdie.online/api/admin/moderate -H "Authorization: Bearer $ADMIN_MODERATION_SECRET" \
+  -H "Content-Type: application/json" -d '{"action":"hide","targetType":"savior","targetId":"<id>"}'
 ```
 
-Hidden rows vanish from the homepage, profile pages, the sitemap and `/go/` redirects. The `/api/state` memo
-refreshes on the next state change, or within seconds as isolates recycle.
+Hidden rows vanish from the homepage, profile pages, the sitemap and `/go/` redirects straight away.
 
 ---
 
@@ -272,6 +288,7 @@ migrations/0001_init.sql        D1 schema
 migrations/0002_pause.sql       launch pause column
 migrations/0003_contact.sql     contact form messages
 migrations/0004_waitlist.sql    launch list
+migrations/0005_moderation.sql  community reports
 src/pages/contact.astro         contact form (no JavaScript needed)
 scripts/messages.mjs            read contact form messages
 scripts/waitlist.mjs            launch list: count, export, clear

@@ -56,11 +56,14 @@ ${row("Sent", esc(when))}
   return { subject, text, html };
 }
 
-export async function notifyNewContactMessage(env: NotifyEnv, m: ContactInput, appUrl: string): Promise<boolean> {
+/** Sends one alert email to CONTACT_NOTIFY_TO through Resend. Never throws; returns false if not configured or failed. */
+async function sendAlert(
+  env: NotifyEnv,
+  mail: { subject: string; text: string; html?: string; replyTo?: string },
+): Promise<boolean> {
   const key = env.RESEND_API_KEY?.trim();
   const to = env.CONTACT_NOTIFY_TO?.split(",").map((s) => s.trim()).filter(Boolean);
   if (!key || !to?.length) return false;
-  const { subject, text, html } = buildContactEmail(m, appUrl);
   try {
     const res = await fetch(`${(env.RESEND_API_BASE || "https://api.resend.com").replace(/\/+$/, "")}/emails`, {
       method: "POST",
@@ -68,10 +71,10 @@ export async function notifyNewContactMessage(env: NotifyEnv, m: ContactInput, a
       body: JSON.stringify({
         from: env.CONTACT_NOTIFY_FROM?.trim() || DEFAULT_FROM,
         to,
-        reply_to: m.email,
-        subject,
-        text,
-        html,
+        ...(mail.replyTo ? { reply_to: mail.replyTo } : {}),
+        subject: mail.subject,
+        text: mail.text,
+        ...(mail.html ? { html: mail.html } : {}),
       }),
       signal: AbortSignal.timeout(10_000),
     });
@@ -84,4 +87,30 @@ export async function notifyNewContactMessage(env: NotifyEnv, m: ContactInput, a
     console.error("[notify] failed", err);
     return false;
   }
+}
+
+export async function notifyNewContactMessage(env: NotifyEnv, m: ContactInput, appUrl: string): Promise<boolean> {
+  const { subject, text, html } = buildContactEmail(m, appUrl);
+  return sendAlert(env, { subject, text, html, replyTo: m.email });
+}
+
+/** Alert for a new community report, so it can be reviewed within the 24-hour window. */
+export async function notifyNewReport(
+  env: NotifyEnv,
+  r: { targetType: string; targetLabel: string; reasonLabel: string; openCount: number },
+  appUrl: string,
+): Promise<boolean> {
+  const label = r.targetLabel.replace(/[\r\n]+/g, " ").slice(0, 80);
+  return sendAlert(env, {
+    subject: `Report: ${r.reasonLabel} on ${label}`,
+    text: [
+      `A listing was reported on dontletitdie.online.`,
+      ``,
+      `Listing: ${label} (${r.targetType === "event" ? "battle log entry" : "savior"})`,
+      `Reason: ${r.reasonLabel}`,
+      `Open reports now: ${r.openCount}`,
+      ``,
+      `Review it within 24 hours: ${appUrl}/admin/moderation`,
+    ].join("\n"),
+  });
 }

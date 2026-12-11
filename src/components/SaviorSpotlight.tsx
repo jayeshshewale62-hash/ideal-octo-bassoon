@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, Crown, MousePointerClick, Share2, Shield, Timer } from "lucide-react";
+import { ArrowUpRight, Crown, Flag, MousePointerClick, Share2, Shield, Timer } from "lucide-react";
 import { useNowSec } from "@/lib/clock-store";
 import { formatCount, formatDuration, formatMMSS } from "@/lib/format";
 import type { Savior } from "@/lib/types";
@@ -45,6 +45,7 @@ export function SaviorCard({
   demo = false,
   onKickOff,
   onVisit,
+  onReport,
 }: {
   savior: Savior;
   locked?: boolean;
@@ -53,6 +54,7 @@ export function SaviorCard({
   demo?: boolean;
   onKickOff?: () => void;
   onVisit?: () => void;
+  onReport?: () => void;
 }) {
   const mega = savior.is_mega;
   const claimed = savior.claimed_at_ms;
@@ -170,6 +172,18 @@ export function SaviorCard({
           <YouTubeFacade videoId={savior.youtube_video_id} title={`${savior.name || "Creator"} on YouTube`} preview={preview} />
         </div>
       )}
+      {onReport && !preview && (
+        <div className="relative mt-3 flex justify-end">
+          <button
+            type="button"
+            onClick={onReport}
+            className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] text-slate-500 transition hover:text-red-300"
+            aria-label={`Report @${savior.handle}'s listing`}
+          >
+            <Flag className="h-3 w-3" /> Report
+          </button>
+        </div>
+      )}
       {demo && !preview && (
         <p className="relative mt-3 text-[11px] text-slate-500">Demo mode: creator links point to official platform pages.</p>
       )}
@@ -189,6 +203,7 @@ export default function SaviorSpotlight(props: {
   demo: boolean;
   onKickOff: () => void;
   onVisit: () => void;
+  onReport?: (s: Savior) => void;
 }) {
   const { savior } = props;
   return (
@@ -210,6 +225,7 @@ export default function SaviorSpotlight(props: {
               demo={props.demo}
               onKickOff={props.onKickOff}
               onVisit={props.onVisit}
+              onReport={props.onReport && !props.demo ? () => props.onReport!(savior) : undefined}
             />
           </motion.div>
         ) : (

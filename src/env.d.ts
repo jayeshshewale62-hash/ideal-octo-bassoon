@@ -3,6 +3,8 @@
 interface Env {
   DB?: D1Database;
   PUBLIC_APP_URL?: string;
+  /** Password for /admin/moderation (Cloudflare secret, 16+ characters). */
+  ADMIN_MODERATION_SECRET?: string;
   /** Launch-list goal shown on the pre-launch progress bar (default 100). */
   PUBLIC_WAITLIST_GOAL?: string;
   DODO_PAYMENTS_API_KEY?: string;

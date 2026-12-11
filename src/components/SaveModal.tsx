@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Platform, Savior } from "@/lib/types";
 import { extractYouTubeId, LIMITS, validateCheckout, type SaveInput } from "@/lib/validate";
 import Modal from "./Modal";
+import PolicyAgree from "./PolicyAgree";
 import { PLATFORM_META } from "./platform";
 import PlatformPicker from "./PlatformPicker";
 import { SaviorCard } from "./SaviorSpotlight";
@@ -25,6 +26,7 @@ export default function SaveModal({
   const [name, setName] = useState("");
   const [handle, setHandle] = useState("");
   const [message, setMessage] = useState("");
+  const [agree, setAgree] = useState(false);
   const [profileUrl, setProfileUrl] = useState("");
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [error, setError] = useState<{ msg: string; field?: string } | null>(null);
@@ -64,6 +66,10 @@ export default function SaveModal({
       setError({ msg: parsed.error, field: parsed.field });
       return;
     }
+    if (!agree) {
+      setError({ msg: "Please tick the box to agree to the Listing Moderation Policy.", field: "agreePolicy" });
+      return;
+    }
     setError(null);
     if (demo) {
       onDemoSubmit(parsed.data as SaveInput);
@@ -74,10 +80,14 @@ export default function SaveModal({
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: tier, name, handle, platform, message, profileUrl, youtubeUrl }),
+        body: JSON.stringify({ kind: tier, name, handle, platform, message, profileUrl, youtubeUrl, agreePolicy: agree }),
       });
-      const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-      if (!res.ok || !json.url) throw new Error(json.error || `Checkout failed (HTTP ${res.status}). Try again.`);
+      const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string; field?: string };
+      if (!res.ok || !json.url) {
+        setError({ msg: json.error || `Checkout failed (HTTP ${res.status}). Try again.`, field: json.field });
+        setBusy(false);
+        return;
+      }
       window.location.href = json.url;
     } catch (err) {
       setError({ msg: err instanceof Error ? err.message : "Checkout failed." });
@@ -204,8 +214,10 @@ export default function SaveModal({
             )}
           </label>
 
+          <PolicyAgree checked={agree} onChange={setAgree} invalid={error?.field === "agreePolicy"} />
+
           {error && (
-            <p className="rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm text-red-200">{error.msg}</p>
+            <p role="alert" className="rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm text-red-200">{error.msg}</p>
           )}
 
           <button
@@ -225,8 +237,9 @@ export default function SaveModal({
           {!demo && (
             <p className="text-center text-[11px] text-slate-500">
               By paying you agree to the{" "}
-              <a href="/terms" target="_blank" className="underline hover:text-slate-300">Terms</a> and{" "}
-              <a href="/refund" target="_blank" className="underline hover:text-slate-300">Refund Policy</a>.
+              <a href="/terms" target="_blank" className="underline hover:text-slate-300">Terms</a>,{" "}
+              <a href="/refund" target="_blank" className="underline hover:text-slate-300">Refund Policy</a> and{" "}
+              <a href="/moderation" target="_blank" className="underline hover:text-slate-300">Listing Moderation Policy</a>.
             </p>
           )}
         </form>

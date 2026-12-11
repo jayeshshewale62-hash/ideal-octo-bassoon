@@ -23,6 +23,7 @@ import HallOfFame from "./HallOfFame";
 import Header from "./Header";
 import SaviorSpotlight from "./SaviorSpotlight";
 import NotifyForm from "./NotifyForm";
+import type { ReportTarget } from "./ReportModal";
 import type { ShareData } from "./ShareModal";
 import StatsStrip from "./StatsStrip";
 
@@ -46,6 +47,7 @@ const loadShareModal = () => import("./ShareModal");
 const SaveModal = lazy(loadSaveModal);
 const SabotageModal = lazy(loadSabotageModal);
 const ShareModal = lazy(loadShareModal);
+const ReportModal = lazy(() => import("./ReportModal"));
 
 export default function Experience({
   initial,
@@ -77,6 +79,7 @@ export default function Experience({
   const [saveModal, setSaveModal] = useState<{ open: boolean; tier: "save" | "mega" }>({ open: false, tier: "save" });
   const [sabotageOpen, setSabotageOpen] = useState(false);
   const [share, setShare] = useState<{ open: boolean; data: ShareData | null }>({ open: false, data: null });
+  const [reportTarget, setReportTarget] = useState<ReportTarget | null>(null);
   /** Mount the lazy windows once they've been prefetched or first opened (never during SSR/hydration). */
   const [modalsReady, setModalsReady] = useState(false);
   const wantModals = modalsReady || saveModal.open || sabotageOpen || share.open;
@@ -617,14 +620,23 @@ export default function Experience({
             demo={demo}
             onKickOff={() => setSaveModal({ open: true, tier: "save" })}
             onVisit={onVisit}
+            onReport={(s) => setReportTarget({ type: "savior", id: s.id, label: `@${s.handle}'s spotlight` })}
           />
           <HallOfFame saviors={snap.longestSurvivors} current={snap.currentSavior} locked={locked} endAt={expiresMs} />
           <StatsStrip state={snap.siteState} />
-          <BattleLog events={snap.recentEvents} />
+          <BattleLog
+            events={snap.recentEvents}
+            onReport={demo ? undefined : (e) => setReportTarget({ type: "event", id: e.id, label: `@${e.actor_handle}'s battle log entry` })}
+          />
         </div>
         {children}
       </motion.main>
 
+      {reportTarget && (
+        <Suspense fallback={null}>
+          <ReportModal target={reportTarget} onClose={() => setReportTarget(null)} />
+        </Suspense>
+      )}
       {wantModals && (
         <Suspense fallback={null}>
           <SaveModal

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import type { Platform } from "@/lib/types";
 import { LIMITS, validateCheckout, type SabotageInput } from "@/lib/validate";
 import Modal from "./Modal";
+import PolicyAgree from "./PolicyAgree";
 import PlatformPicker from "./PlatformPicker";
 
 export default function SabotageModal({
@@ -19,6 +20,7 @@ export default function SabotageModal({
   const [handle, setHandle] = useState("");
   const [platform, setPlatform] = useState<Platform>("tiktok");
   const [message, setMessage] = useState("");
+  const [agree, setAgree] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -33,6 +35,7 @@ export default function SabotageModal({
     e.preventDefault();
     const parsed = validateCheckout({ kind: "sabotage", handle, platform, message });
     if (!parsed.ok) return setError(parsed.error);
+    if (!agree) return setError("Please tick the box to agree to the Listing Moderation Policy.");
     setError(null);
     if (demo) return onDemoSubmit(parsed.data as SabotageInput);
     setBusy(true);
@@ -40,7 +43,7 @@ export default function SabotageModal({
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: "sabotage", handle, platform, message }),
+        body: JSON.stringify({ kind: "sabotage", handle, platform, message, agreePolicy: agree }),
       });
       const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
       if (!res.ok || !json.url) throw new Error(json.error || `Checkout failed (HTTP ${res.status}).`);
@@ -96,7 +99,9 @@ export default function SabotageModal({
           />
         </label>
 
-        {error && <p className="rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm text-red-200">{error}</p>}
+        <PolicyAgree checked={agree} onChange={setAgree} invalid={!!error && /Moderation Policy\.$/.test(error)} />
+
+        {error && <p role="alert" className="rounded-xl border border-red-400/40 bg-red-500/10 px-3 py-2 text-sm text-red-200">{error}</p>}
 
         <button type="submit" disabled={busy} className="arcade arcade-crimson h-14 w-full text-lg">
           {busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Skull className="h-5 w-5" />}
@@ -109,8 +114,9 @@ export default function SabotageModal({
         {!demo && (
           <p className="text-center text-[11px] text-slate-500">
             By paying you agree to the{" "}
-            <a href="/terms" target="_blank" className="underline hover:text-slate-300">Terms</a> and{" "}
-            <a href="/refund" target="_blank" className="underline hover:text-slate-300">Refund Policy</a>.
+            <a href="/terms" target="_blank" className="underline hover:text-slate-300">Terms</a>,{" "}
+            <a href="/refund" target="_blank" className="underline hover:text-slate-300">Refund Policy</a> and{" "}
+            <a href="/moderation" target="_blank" className="underline hover:text-slate-300">Listing Moderation Policy</a>.
           </p>
         )}
       </form>

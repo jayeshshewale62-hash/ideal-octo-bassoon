@@ -10,10 +10,12 @@ Allow: /creators
 Allow: /terms
 Allow: /refund
 Allow: /privacy
+Allow: /moderation
 Allow: /contact
 Allow: /savior/
 Disallow: /api/
 Disallow: /go/
+Disallow: /admin/
 
 Sitemap: ${appUrl}/sitemap.xml
 `;
