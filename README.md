@@ -365,7 +365,9 @@ The site pushes these events to `window.dataLayer` (GA4's recommended e-commerce
 | `view_item` | a Save / Mega / Sabotage modal opens | `tier`, `ecommerce` |
 | `checkout_submit` | pay pressed, form valid | `tier` |
 | `checkout_error` | server refused | `tier`, `reason` (validation, cooldown, rate_limit, clock, server, network), `http_status` |
-| `begin_checkout` | redirecting to Dodo | `tier`, `ecommerce` |
+| `begin_checkout` | opening Dodo's checkout | `tier`, `ecommerce` |
+| `checkout_overlay_open` | checkout shown as an overlay on the site | `tier` |
+| `checkout_overlay_closed` | buyer closed the overlay without paying | `tier` |
 | `purchase` | back from Dodo and the payment shows on the clock | `tier`, `ecommerce.transaction_id` (the checkout ref) |
 | `refund` | back from Dodo, payment was auto-refunded | `tier`, `ecommerce.transaction_id` |
 | `checkout_return_unconfirmed` | back from Dodo, not confirmed within 30 s | `tier` |
@@ -374,7 +376,7 @@ The site pushes these events to `window.dataLayer` (GA4's recommended e-commerce
 
 **To see them in GA4**, in GTM:
 1. *Triggers → New → Custom Event*, event name
-   `view_item|checkout_submit|checkout_error|begin_checkout|purchase|refund|checkout_return_unconfirmed`,
+   `view_item|checkout_submit|checkout_error|begin_checkout|checkout_overlay_open|checkout_overlay_closed|purchase|refund|checkout_return_unconfirmed`,
    tick **Use regex matching**.
 2. *Variables → New → Data Layer Variable* for `tier`, `reason` and `http_status`.
 3. *Tags → New → Google Analytics: GA4 Event*, your measurement ID, event name `{{Event}}`, under
@@ -384,6 +386,21 @@ The site pushes these events to `window.dataLayer` (GA4's recommended e-commerce
 
 `purchase` is counted when the buyer comes back to the site; someone who pays and closes the tab is
 missing from GA4, so use Dodo or the `saviors` table for exact revenue.
+
+## ⚡ Fast checkout
+
+Pressing pay opens Dodo's checkout **as an overlay on the clock page** (the `dodopayments-checkout` SDK,
+loaded only when a modal opens), so the buyer never loses sight of the timer. Each session is created
+with `redirect_immediately` (no "payment successful" interstitial), discount codes off, the dark theme
+and a `cancel_url` back to the site.
+
+Fallbacks, so a payment is never blocked by the speed-ups:
+- if the SDK fails to load or the overlay reports an error before it opens, the browser goes to the
+  hosted checkout page instead (the old flow);
+- if Dodo refuses the extra session settings (400/422), the session is created again without them.
+
+After paying, the overlay sends the buyer to the same return URL as before, so confirmation, refunds and
+the `purchase` event work unchanged.
 
 ## ⏳ Sabotage cooldown
 

@@ -30,6 +30,7 @@
     "@fontsource/space-grotesk": "^5.3.1",
     "astro": "^5.18.2",
     "canvas-confetti": "^1.9.4",
+    "dodopayments-checkout": "2.3.0",
     "framer-motion": "^12.23.0",
     "lucide-react": "^0.540.0",
     "react": "19.1.10",

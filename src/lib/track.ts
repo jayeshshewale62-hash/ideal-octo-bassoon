@@ -8,6 +8,8 @@
  *   begin_checkout    redirecting to Dodo's checkout                    (ecommerce)
  *   purchase          back from Dodo and the payment shows on the clock (ecommerce, transaction_id)
  *   refund            back from Dodo, but the payment was auto-refunded (ecommerce, transaction_id)
+ *   checkout_overlay_open        Dodo's checkout opened as an overlay on the page
+ *   checkout_overlay_closed      the buyer closed the overlay without paying (abandoned)
  *   checkout_return_unconfirmed  back from Dodo, not confirmed within 30 s (abandoned or slow)
  *
  * transaction_id is the random checkout ref, never a payment or personal id. Nothing is sent

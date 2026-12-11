@@ -28,20 +28,41 @@ export class DodoError extends Error {
   }
 }
 
+/**
+ * Settings that make a $1–$10 impulse buy faster: straight back to the clock after paying (no
+ * receipt page), dark theme to match the site, no discount-code box, and a back button to the
+ * site. Sent as extras: if Dodo ever refuses them, the session is created without them.
+ */
+function fastCheckoutExtras(cancelUrl: string) {
+  return {
+    cancel_url: cancelUrl,
+    feature_flags: { redirect_immediately: true, allow_discount_code: false },
+    customization: { theme: "dark" },
+  };
+}
+
 export async function createCheckoutSession(
   cfg: AppConfig,
-  opts: { kind: CheckoutKind; returnUrl: string; metadata: Record<string, string> },
+  opts: { kind: CheckoutKind; returnUrl: string; cancelUrl?: string; metadata: Record<string, string> },
 ): Promise<{ checkoutUrl: string }> {
-  const res = await fetch(`${BASE_URL[cfg.dodo.environment]}/checkouts`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${cfg.dodo.apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      product_cart: [{ product_id: cfg.dodo.products[opts.kind], quantity: 1 }],
-      return_url: opts.returnUrl,
-      metadata: opts.metadata,
-    }),
-    signal: AbortSignal.timeout(15_000),
-  });
+  const base = {
+    product_cart: [{ product_id: cfg.dodo.products[opts.kind], quantity: 1 }],
+    return_url: opts.returnUrl,
+    metadata: opts.metadata,
+  };
+  const post = (body: object) =>
+    fetch(`${BASE_URL[cfg.dodo.environment]}/checkouts`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${cfg.dodo.apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(15_000),
+    });
+  let res = await post(opts.cancelUrl ? { ...base, ...fastCheckoutExtras(opts.cancelUrl) } : base);
+  // A request-shape refusal: retry once with the plain request, so a purchase never fails over extras.
+  if (opts.cancelUrl && (res.status === 400 || res.status === 422)) {
+    console.warn("[checkout] Dodo refused the fast-checkout settings; retrying without them:", res.status);
+    res = await post(base);
+  }
   if (!res.ok) {
     const text = await res.text().catch(() => "");
     let detail = text.slice(0, 200);

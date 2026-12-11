@@ -124,8 +124,10 @@ export const POST: APIRoute = async ({ locals, request }) => {
       : `${cfg.appUrl}/?saved=1&h=${encodeURIComponent(input.handle)}&k=${input.kind}&r=${ref}`;
 
   try {
-    const { checkoutUrl } = await createCheckoutSession(cfg, { kind: input.kind, returnUrl: ret, metadata });
-    return json(claim ? { url: checkoutUrl, ref, cooldownSeconds: cooldown } : { url: checkoutUrl, ref });
+    const { checkoutUrl } = await createCheckoutSession(cfg, { kind: input.kind, returnUrl: ret, cancelUrl: `${cfg.appUrl}/`, metadata });
+    // `mode` lets the page open Dodo's overlay checkout for the right environment.
+    const mode = cfg.dodo.environment === "live_mode" ? "live" : "test";
+    return json(claim ? { url: checkoutUrl, ref, mode, cooldownSeconds: cooldown } : { url: checkoutUrl, ref, mode });
   } catch (err) {
     console.error("[checkout]", err);
     // No session, no charge: don't leave the user on a cooldown for a sabotage that can't happen.

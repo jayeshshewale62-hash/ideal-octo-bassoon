@@ -2,6 +2,7 @@ import { Hourglass, Loader2, Lock, ShieldAlert, Skull } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Platform } from "@/lib/types";
 import { checkoutErrorReason, track, trackEcommerce } from "@/lib/track";
+import { openPayment, prefetchPay, type PayMode } from "@/lib/pay";
 import { browserId, formatWait, startCooldown, useSabotageCooldown } from "@/lib/sabotage-cooldown";
 import { LIMITS, validateCheckout, type SabotageInput } from "@/lib/validate";
 import Modal from "./Modal";
@@ -32,7 +33,10 @@ export default function SabotageModal({
     if (open) {
       setError(null);
       setBusy(false);
-      if (!demo) trackEcommerce("view_item", "sabotage");
+      if (!demo) {
+        trackEcommerce("view_item", "sabotage");
+        prefetchPay();
+      }
     }
   }, [open, demo]);
 
@@ -52,7 +56,7 @@ export default function SabotageModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ kind: "sabotage", handle, platform, message, agreePolicy: agree, clientId: browserId() }),
       });
-      const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string; retryAfterSeconds?: number; cooldownSeconds?: number };
+      const json = (await res.json().catch(() => ({}))) as { url?: string; mode?: PayMode; error?: string; retryAfterSeconds?: number; cooldownSeconds?: number };
       if (res.status === 429 && typeof json.retryAfterSeconds === "number") {
         // The server says this user is still cooling down: show the wait here and on the button.
         track("checkout_error", { tier: "sabotage", reason: "cooldown", http_status: 429 });
@@ -69,7 +73,7 @@ export default function SabotageModal({
       // The cooldown starts with the checkout (the server already counts it).
       if (typeof json.cooldownSeconds === "number") startCooldown(json.cooldownSeconds);
       trackEcommerce("begin_checkout", "sabotage");
-      window.location.href = json.url;
+      await openPayment(json.url, json.mode, { tier: "sabotage", onClosed: () => setBusy(false) });
     } catch (err) {
       track("checkout_error", { tier: "sabotage", reason: "network" });
       setError(err instanceof Error ? err.message : "Checkout failed.");

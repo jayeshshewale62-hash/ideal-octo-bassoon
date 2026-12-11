@@ -10,6 +10,7 @@ import { PLATFORM_META } from "./platform";
 import PlatformPicker from "./PlatformPicker";
 import { SaviorCard } from "./SaviorSpotlight";
 import { checkoutErrorReason, track, trackEcommerce } from "@/lib/track";
+import { openPayment, prefetchPay, type PayMode } from "@/lib/pay";
 
 export default function SaveModal({
   open,
@@ -43,7 +44,10 @@ export default function SaveModal({
       setTier(initialTier);
       setError(null);
       setBusy(false);
-      if (!demo) trackEcommerce("view_item", initialTier);
+      if (!demo) {
+        trackEcommerce("view_item", initialTier);
+        prefetchPay();
+      }
     }
   }, [open, initialTier, demo]);
 
@@ -103,7 +107,7 @@ export default function SaveModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ kind: tier, name, handle, platform, message, profileUrl, videoUrl, agreePolicy: agree, pushId }),
       });
-      const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string; field?: string };
+      const json = (await res.json().catch(() => ({}))) as { url?: string; mode?: PayMode; error?: string; field?: string };
       if (!res.ok || !json.url) {
         track("checkout_error", { tier, reason: checkoutErrorReason(res.status), http_status: res.status });
         setError({ msg: json.error || `Checkout failed (HTTP ${res.status}). Try again.`, field: json.field });
@@ -111,7 +115,7 @@ export default function SaveModal({
         return;
       }
       trackEcommerce("begin_checkout", tier);
-      window.location.href = json.url;
+      await openPayment(json.url, json.mode, { tier, onClosed: () => setBusy(false) });
     } catch (err) {
       track("checkout_error", { tier, reason: "network" });
       setError({ msg: err instanceof Error ? err.message : "Checkout failed." });
