@@ -4,7 +4,7 @@ import { PLATFORM_LABEL } from "./platforms";
 
 export const SITE_NAME = "dontletitdie.online";
 export const DEFAULT_DESCRIPTION =
-  "A real-time 60-minute internet countdown. Creators pay $2 to reset the clock and hijack the homepage spotlight, $10 for a gold Mega Savior crown, or $1 to sabotage 5 minutes off. If it hits zero, it locks forever.";
+  "A real-time 60-minute internet countdown. Creators pay $2 to reset the clock and hijack the homepage spotlight, $10 for a gold Mega Savior crown, or $1 to sabotage 5 minutes off. If it hits zero, the season dies and a new one begins.";
 
 export function webAppJsonLd(appUrl: string) {
   return {

@@ -17,7 +17,7 @@ export function liveOgImage(appUrl: string, key: string): string {
 
 export const LIVE_OG_ALT: Record<string, string> = {
   soon: "The internet's 60-minute clock is starting soon",
-  dead: "The clock hit 00:00 and locked forever",
+  dead: "The clock hit 00:00: this season is over and a new one starts soon",
 };
 export function liveOgAlt(key: string): string {
   if (LIVE_OG_ALT[key]) return LIVE_OG_ALT[key];

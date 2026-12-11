@@ -1,6 +1,6 @@
 import { PIONEER_LIMIT } from "./badges";
-import { CLOCK_DURATION_MS, PANIC_FLOOR_MS, REACTIONS, SABOTAGE_MS } from "./types";
-import type { BattleEvent, Platform, Savior, SiteState, Snapshot } from "./types";
+import { CLOCK_DURATION_MS, PANIC_FLOOR_MS, REACTIONS, SABOTAGE_MS, SEASON_BREAK_MS } from "./types";
+import type { BattleEvent, Platform, Savior, SeasonSummary, SiteState, Snapshot } from "./types";
 import type { SabotageInput, SaveInput } from "./validate";
 
 /* ────────────────────────── row mapping ────────────────────────── */
@@ -28,6 +28,10 @@ function toState(r: Row): SiteState {
     reactions,
     updated_at_ms: num(r.updated_at_ms),
     paused_remaining_ms: numOrNull(r.paused_remaining_ms),
+    season: num(r.season) || 1,
+    awaiting_first_save: num(r.is_locked) === 0 && r.paused_remaining_ms == null && r.season_started_at_ms == null,
+    season_started_at_ms: numOrNull(r.season_started_at_ms),
+    next_season_at_ms: numOrNull(r.next_season_at_ms),
   };
 }
 
@@ -49,6 +53,7 @@ export function toSavior(r: Row): Savior {
     held_seconds: num(r.held_seconds),
     clicks: num(r.clicks),
     is_pioneer: num(r.is_pioneer) === 1,
+    season: num(r.season) || 1,
   };
 }
 
@@ -72,18 +77,24 @@ function toEvent(r: Row): BattleEvent {
  * 100 rows of idx_saviors_claimed. Fewer than 100 saviors so far → everyone is a pioneer.
  */
 const SAVIOR_COLS =
-  "id,name,handle,platform,profile_url,youtube_video_id,video_ref,message,is_mega,paid_cents,saved_with_sec,claimed_at_ms,dethroned_at_ms,held_seconds,clicks," +
+  "id,name,handle,platform,profile_url,youtube_video_id,video_ref,message,is_mega,paid_cents,saved_with_sec,claimed_at_ms,dethroned_at_ms,held_seconds,clicks,season," +
   `CASE WHEN saviors.claimed_at_ms <= COALESCE((SELECT p.claimed_at_ms FROM saviors p ORDER BY p.claimed_at_ms LIMIT 1 OFFSET ${PIONEER_LIMIT - 1}), 9e18) THEN 1 ELSE 0 END AS is_pioneer`;
 const EVENT_COLS =
   "id,event_type,actor_name,actor_handle,platform,message,amount_cents,remaining_sec_snapshot,created_at_ms";
 
-/* ────────────────────────── lock on expiry ────────────────────────── */
+/* ────────────────────────── seasons ────────────────────────── */
 
-/** Locks the site forever and banks the Final Savior's survival time (no-op unless expired). */
+/**
+ * Ends the season when the clock runs out and banks the Final Savior's survival time (no-op
+ * unless a started season has expired). The next season opens SEASON_BREAK_MS after 00:00.
+ */
 function lockStatements(db: D1Database, now: number): D1PreparedStatement[] {
   return [
     db
-      .prepare("UPDATE site_state SET is_locked = 1, updated_at_ms = ?1 WHERE id = 1 AND is_locked = 0 AND paused_remaining_ms IS NULL AND expires_at_ms <= ?1")
+      .prepare(
+        `UPDATE site_state SET is_locked = 1, next_season_at_ms = expires_at_ms + ${SEASON_BREAK_MS}, updated_at_ms = ?1
+          WHERE id = 1 AND is_locked = 0 AND paused_remaining_ms IS NULL AND season_started_at_ms IS NOT NULL AND expires_at_ms <= ?1`,
+      )
       .bind(now),
     db.prepare(
       `UPDATE saviors
@@ -96,6 +107,80 @@ function lockStatements(db: D1Database, now: number): D1PreparedStatement[] {
   ];
 }
 
+/**
+ * Once the break is over: archives the finished season and opens the next one, frozen at 60:00
+ * until its first save. Both statements carry the same guard, so the pair runs exactly once.
+ */
+function nextSeasonStatements(db: D1Database, now: number): D1PreparedStatement[] {
+  const due = "id = 1 AND is_locked = 1 AND next_season_at_ms IS NOT NULL AND next_season_at_ms <= ?1";
+  return [
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO seasons
+           (number, started_at_ms, ended_at_ms, final_savior_id, total_saves, total_sabotages, total_pool_cents, closest_save_sec, closest_save_handle)
+         SELECT season, season_started_at_ms, expires_at_ms, current_savior_id, total_saves, total_sabotages, total_pool_cents, closest_save_sec, closest_save_handle
+           FROM site_state WHERE ${due}`,
+      )
+      .bind(now),
+    db
+      .prepare(
+        `UPDATE site_state SET
+           season = season + 1, is_locked = 0, season_started_at_ms = NULL, next_season_at_ms = NULL,
+           expires_at_ms = ?1 + ${CLOCK_DURATION_MS}, current_savior_id = NULL,
+           total_saves = 0, total_sabotages = 0, total_pool_cents = 0, total_clicks = 0,
+           closest_save_sec = NULL, closest_save_handle = NULL,
+           reactions_json = '{"😱":0,"🔥":0,"💀":0,"🙏":0}', updated_at_ms = ?1
+         WHERE ${due}`,
+      )
+      .bind(now),
+  ];
+}
+
+/** Every season transition that is due: end an expired season, open the next one after the break. */
+const seasonStatements = (db: D1Database, now: number) => [...lockStatements(db, now), ...nextSeasonStatements(db, now)];
+
+/** True if a season transition is due for this state row. */
+function transitionDue(r: Row, now: number): boolean {
+  const ending = num(r.is_locked) === 0 && r.paused_remaining_ms == null && r.season_started_at_ms != null && num(r.expires_at_ms) <= now;
+  const opening = num(r.is_locked) === 1 && r.next_season_at_ms != null && num(r.next_season_at_ms) <= now;
+  return ending || opening;
+}
+
+/** Applies any due season transition. Cheap (one row read) when nothing is due. */
+export async function advanceSeason(db: D1Database, now = Date.now()): Promise<void> {
+  const row = await db.prepare("SELECT * FROM site_state WHERE id = 1").first<Row>();
+  if (row && transitionDue(row, now)) {
+    await db.batch(seasonStatements(db, now));
+    memo = null;
+  }
+}
+
+export async function listPastSeasons(db: D1Database, limit = 6): Promise<SeasonSummary[]> {
+  try {
+    const { results } = await db
+      .prepare(
+        `SELECT s.*, v.id AS f_id, v.name AS f_name, v.handle AS f_handle, v.platform AS f_platform
+           FROM seasons s LEFT JOIN saviors v ON v.id = s.final_savior_id AND v.is_hidden = 0
+          ORDER BY s.number DESC LIMIT ?1`,
+      )
+      .bind(limit)
+      .all<Row>();
+    return results.map((r) => ({
+      number: num(r.number),
+      started_at_ms: numOrNull(r.started_at_ms),
+      ended_at_ms: num(r.ended_at_ms),
+      total_saves: num(r.total_saves),
+      total_sabotages: num(r.total_sabotages),
+      total_pool_cents: num(r.total_pool_cents),
+      closest_save_sec: numOrNull(r.closest_save_sec),
+      closest_save_handle: (r.closest_save_handle as string | null) ?? null,
+      final_savior: r.f_id ? { id: str(r.f_id), name: str(r.f_name), handle: str(r.f_handle), platform: str(r.f_platform) as Platform } : null,
+    }));
+  } catch {
+    return []; // migration 0010 not applied yet
+  }
+}
+
 /* ────────────────────────── snapshot (read path) ────────────────────────── */
 
 /**
@@ -103,14 +188,14 @@ function lockStatements(db: D1Database, now: number): D1PreparedStatement[] {
  * re-read when site_state.updated_at_ms changes. A typical poll therefore reads ONE row,
  * keeping a viral audience comfortably inside D1's free 5M rows/day.
  */
-let memo: { version: number; current: Savior | null; top: Savior[]; events: BattleEvent[] } | null = null;
+let memo: { version: number; current: Savior | null; top: Savior[]; events: BattleEvent[]; seasons: SeasonSummary[] } | null = null;
 
 export async function getSnapshot(db: D1Database, now = Date.now(), waitlistGoal = 100): Promise<Snapshot> {
   let row = await db.prepare("SELECT * FROM site_state WHERE id = 1").first<Row>();
   if (!row) throw new Error("site_state row missing — run migrations/0001_init.sql");
 
-  if (num(row.is_locked) === 0 && row.paused_remaining_ms == null && num(row.expires_at_ms) <= now) {
-    await db.batch(lockStatements(db, now));
+  if (transitionDue(row, now)) {
+    await db.batch(seasonStatements(db, now));
     row = (await db.prepare("SELECT * FROM site_state WHERE id = 1").first<Row>())!;
     memo = null;
   }
@@ -120,6 +205,8 @@ export async function getSnapshot(db: D1Database, now = Date.now(), waitlistGoal
   // While paused, present the frozen time as "expires N ms from now" so every reader of
   // expires_at_ms (SSR title, profile pages) sees the held value.
   if (siteState.paused_remaining_ms != null) siteState.expires_at_ms = serverNowMs + siteState.paused_remaining_ms;
+  // Waiting for the season's first save: the clock reads a full 60:00.
+  else if (siteState.awaiting_first_save) siteState.expires_at_ms = serverNowMs + CLOCK_DURATION_MS;
   if (!memo || memo.version !== siteState.updated_at_ms) {
     const [cur, top, events] = await db.batch<Row>([
       db.prepare(`SELECT ${SAVIOR_COLS} FROM saviors WHERE id = ?1 AND is_hidden = 0`).bind(siteState.current_savior_id ?? ""),
@@ -133,6 +220,7 @@ export async function getSnapshot(db: D1Database, now = Date.now(), waitlistGoal
       current: cur.results[0] ? toSavior(cur.results[0]) : null,
       top: top.results.map(toSavior),
       events: events.results.map(toEvent),
+      seasons: siteState.season > 1 ? await listPastSeasons(db) : [],
     };
   }
 
@@ -148,6 +236,7 @@ export async function getSnapshot(db: D1Database, now = Date.now(), waitlistGoal
     demo: false,
     waitlistCount,
     waitlistGoal,
+    pastSeasons: memo.seasons,
   };
 }
 
@@ -187,13 +276,18 @@ export async function applySavePayment(
   const exists = "EXISTS (SELECT 1 FROM battle_events WHERE id = ?1)";
 
   const results = await db.batch<Row>([
-    ...lockStatements(db, now),
+    ...seasonStatements(db, now),
+    // A save lands on a running clock, or starts a season that's waiting for its first save.
     db
       .prepare(
         `INSERT OR IGNORE INTO battle_events
-           (id, payment_id, event_type, actor_name, actor_handle, platform, message, amount_cents, remaining_sec_snapshot, created_at_ms)
-         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, MAX(0, CAST((expires_at_ms - ?9) / 1000 AS INTEGER)), ?9
-           FROM site_state WHERE id = 1 AND is_locked = 0 AND paused_remaining_ms IS NULL AND expires_at_ms > ?9`,
+           (id, payment_id, event_type, actor_name, actor_handle, platform, message, amount_cents, remaining_sec_snapshot, created_at_ms, season)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8,
+                CASE WHEN season_started_at_ms IS NULL THEN ${CLOCK_DURATION_MS / 1000}
+                     ELSE MAX(0, CAST((expires_at_ms - ?9) / 1000 AS INTEGER)) END,
+                ?9, season
+           FROM site_state WHERE id = 1 AND is_locked = 0 AND paused_remaining_ms IS NULL
+            AND (season_started_at_ms IS NULL OR expires_at_ms > ?9)`,
       )
       .bind(evId, paymentId, type, input.name, input.handle, input.platform, input.message, amountCents, now),
     db
@@ -205,8 +299,8 @@ export async function applySavePayment(
     db
       .prepare(
         `INSERT INTO saviors
-           (id, name, handle, platform, profile_url, youtube_video_id, video_ref, message, is_mega, paid_cents, saved_with_sec, claimed_at_ms)
-         SELECT ?2, ?3, ?4, ?5, ?6, ?7, ?12, ?8, ?9, ?10, remaining_sec_snapshot, ?11 FROM battle_events WHERE id = ?1`,
+           (id, name, handle, platform, profile_url, youtube_video_id, video_ref, message, is_mega, paid_cents, saved_with_sec, claimed_at_ms, season)
+         SELECT ?2, ?3, ?4, ?5, ?6, ?7, ?12, ?8, ?9, ?10, remaining_sec_snapshot, ?11, season FROM battle_events WHERE id = ?1`,
       )
       .bind(
         evId,
@@ -226,6 +320,7 @@ export async function applySavePayment(
       .prepare(
         `UPDATE site_state SET
            expires_at_ms       = ?2 + ${CLOCK_DURATION_MS},
+           season_started_at_ms = COALESCE(season_started_at_ms, ?2),
            current_savior_id   = ?3,
            total_saves         = total_saves + 1,
            total_pool_cents    = total_pool_cents + ?4,
@@ -255,13 +350,15 @@ export async function applySabotagePayment(
 ): Promise<ApplyResult> {
   const evId = crypto.randomUUID();
   const results = await db.batch<Row>([
-    ...lockStatements(db, now),
+    ...seasonStatements(db, now),
+    // Only a running clock can be sabotaged (not one waiting for its season's first save).
     db
       .prepare(
         `INSERT OR IGNORE INTO battle_events
-           (id, payment_id, event_type, actor_name, actor_handle, platform, message, amount_cents, remaining_sec_snapshot, created_at_ms)
-         SELECT ?1, ?2, 'sabotage', ?3, ?4, ?5, ?6, ?7, MAX(0, CAST((expires_at_ms - ?8) / 1000 AS INTEGER)), ?8
-           FROM site_state WHERE id = 1 AND is_locked = 0 AND paused_remaining_ms IS NULL AND expires_at_ms > ?8`,
+           (id, payment_id, event_type, actor_name, actor_handle, platform, message, amount_cents, remaining_sec_snapshot, created_at_ms, season)
+         SELECT ?1, ?2, 'sabotage', ?3, ?4, ?5, ?6, ?7, MAX(0, CAST((expires_at_ms - ?8) / 1000 AS INTEGER)), ?8, season
+           FROM site_state WHERE id = 1 AND is_locked = 0 AND paused_remaining_ms IS NULL
+            AND season_started_at_ms IS NOT NULL AND expires_at_ms > ?8`,
       )
       .bind(evId, paymentId, input.name, input.handle, input.platform, input.message, amountCents, now),
     // 10-second panic floor: only cut when > 10s remain, never below now + 10s.
@@ -319,10 +416,18 @@ export async function addReactions(db: D1Database, counts: Record<string, number
 export async function getSavior(
   db: D1Database,
   id: string,
-): Promise<{ savior: Savior; isCurrent: boolean; expiresAtMs: number; locked: boolean; saviorNumber: number | null } | null> {
-  const [s, st, n] = await db.batch<Row>([
+): Promise<{
+  savior: Savior;
+  isCurrent: boolean;
+  expiresAtMs: number;
+  locked: boolean;
+  saviorNumber: number | null;
+  /** The season this savior was the Final Savior of, if any. */
+  finalOfSeason: number | null;
+} | null> {
+  const [s, st, n, fin] = await db.batch<Row>([
     db.prepare(`SELECT ${SAVIOR_COLS} FROM saviors WHERE id = ?1 AND is_hidden = 0`).bind(id),
-    db.prepare("SELECT current_savior_id, expires_at_ms, is_locked FROM site_state WHERE id = 1"),
+    db.prepare("SELECT current_savior_id, expires_at_ms, is_locked, season FROM site_state WHERE id = 1"),
     // "Savior #N", shown for pioneers. The LIMIT caps the count at 100 index entries for anyone.
     db
       .prepare(
@@ -330,6 +435,7 @@ export async function getSavior(
            (SELECT 1 FROM saviors WHERE claimed_at_ms < (SELECT claimed_at_ms FROM saviors WHERE id = ?1) LIMIT ${PIONEER_LIMIT})`,
       )
       .bind(id),
+    db.prepare("SELECT number FROM seasons WHERE final_savior_id = ?1").bind(id),
   ]);
   const row = s.results[0];
   if (!row) return null;
@@ -341,6 +447,11 @@ export async function getSavior(
     isCurrent: state.current_savior_id === id,
     expiresAtMs: num(state.expires_at_ms),
     locked: num(state.is_locked) === 1,
+    finalOfSeason: fin.results[0]
+      ? num(fin.results[0].number)
+      : state.current_savior_id === id && num(state.is_locked) === 1
+        ? num(state.season) || 1
+        : null,
   };
 }
 

@@ -21,12 +21,12 @@ const cfg = getConfig(Astro.locals);
 const id = String(Astro.params.id ?? "").slice(0, 64);
 const now = Date.now();
 
-let data: { savior: Savior; isCurrent: boolean; expiresAtMs: number; locked: boolean; saviorNumber: number | null } | null = null;
+let data: Awaited<ReturnType<typeof getSavior>> = null;
 if (cfg.demo) {
   const s = demoSavior(id);
   if (s) {
     const snap = buildDemoSnapshot(now);
-    data = { savior: s, isCurrent: s.id === snap.currentSavior?.id, expiresAtMs: snap.siteState.expires_at_ms, locked: false, saviorNumber: null };
+    data = { savior: s, isCurrent: s.id === snap.currentSavior?.id, expiresAtMs: snap.siteState.expires_at_ms, locked: false, saviorNumber: null, finalOfSeason: null };
   }
 } else if (/^[A-Za-z0-9-]{1,64}$/.test(id)) {
   data = await getSavior(cfg.db!, id);
@@ -39,17 +39,19 @@ Astro.response.headers.set("Cache-Control", data ? "public, max-age=30, s-maxage
 
 const s = data?.savior;
 const holding = !!data && data.isCurrent && !data.locked && data.expiresAtMs > now;
-const finalSavior = !!data && data.isCurrent && (data.locked || data.expiresAtMs <= now);
+const finalSavior = !!data && (data.finalOfSeason != null || (data.isCurrent && (data.locked || data.expiresAtMs <= now)));
+const finalSeason = data?.finalOfSeason ?? data?.savior.season ?? 1;
+const finalLabel = `Season ${finalSeason} Final Savior`;
 const heldSec = s
   ? holding
     ? Math.floor((now - s.claimed_at_ms) / 1000)
-    : finalSavior
+    : finalSavior && s.dethroned_at_ms == null
       ? Math.floor((Math.min(data!.expiresAtMs, now) - s.claimed_at_ms) / 1000)
       : s.held_seconds
   : 0;
 const claimedDate = s ? new Date(s.claimed_at_ms) : null;
 const title = s
-  ? `${s.name} (@${s.handle}) — ${finalSavior ? "Immortalized Final Savior" : s.is_mega ? "Mega Savior" : "Savior"} of dontletitdie.online`
+  ? `${s.name} (@${s.handle}) — ${finalSavior ? finalLabel : s.is_mega ? "Mega Savior" : "Savior"} of dontletitdie.online`
   : "Savior not found — dontletitdie.online";
 const description = s
   ? `${s.name} (@${s.handle}) on ${PLATFORM_LABEL[s.platform]} saved the internet's 60-minute clock with ${formatMMSS(s.saved_with_sec)} left and held the spotlight for ${formatDuration(heldSec)}${s.message ? `: “${s.message}”` : "."}`
@@ -87,7 +89,7 @@ const tweet = s
           <div class={`relative overflow-hidden rounded-[22px] p-5 sm:p-8 ${s.is_mega || finalSavior ? "bg-[#0b0d14]/95" : "glass"}`}>
             <div class="flex flex-wrap items-center justify-between gap-3">
               <span class={`font-mono text-[11px] uppercase tracking-[0.22em] ${s.is_mega || finalSavior ? "gold-text" : "text-emerald-300"}`}>
-                {finalSavior ? "👑 Immortalized Final Savior" : holding ? "● Holding the spotlight now" : s.is_mega ? "👑 Mega Savior" : "🛡️ Savior"}
+                {finalSavior ? `👑 ${finalLabel}` : holding ? "● Holding the spotlight now" : s.is_mega ? "👑 Mega Savior" : "🛡️ Savior"}
               </span>
               <PlatformBadge platform={s.platform} size="md" />
             </div>

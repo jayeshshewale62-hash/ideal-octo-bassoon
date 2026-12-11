@@ -2,11 +2,11 @@
 export const FAQ: { q: string; a: string }[] = [
   {
     q: "What is dontletitdie.online?",
-    a: "dontletitdie.online is a real-time 60-minute internet countdown. Everyone on earth sees the same clock. If it ever reaches 00:00, the site locks forever and the last creator who saved it is immortalized as the Final Savior.",
+    a: "dontletitdie.online is a real-time 60-minute internet countdown. Everyone on earth sees the same clock. If it ever reaches 00:00, the season is over and the last creator who saved it becomes that season's Final Savior, forever in the record. Then a new season begins.",
   },
   {
     q: "How does the 60-minute rule work?",
-    a: "The clock always counts down from at most 60:00. Any creator can pay $2 to reset it back to a full 60:00. If nobody saves it in time, it hits zero, the site locks permanently, and no more saves are accepted.",
+    a: "The clock always counts down from at most 60:00. Any creator can pay $2 to reset it back to a full 60:00. If nobody saves it in time, it hits zero and the season ends. A new season opens after a short break, frozen at 60:00 until its first save starts the countdown.",
   },
   {
     q: "What do I get for a $2 save?",
@@ -30,6 +30,6 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What happens if the clock hits 00:00?",
-    a: "The site locks forever. The countdown freezes at 00:00.0, the final creator in the spotlight becomes the Immortalized Final Savior under a museum-gold spotlight, and no further saves or sabotages are accepted.",
+    a: "The season is over. The countdown freezes at 00:00.0 and the creator in the spotlight becomes that season's Final Savior, shown under a gold spotlight and kept forever in the Past Seasons record with how long the season lasted. After a 30-minute break the next season opens: the clock waits at 60:00 and the first $2 save starts it and takes the spotlight. Sabotage opens once the season has started.",
   },
 ];

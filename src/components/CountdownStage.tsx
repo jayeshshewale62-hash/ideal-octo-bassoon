@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Crown, Hourglass, Lock, RotateCcw, Skull } from "lucide-react";
-import { memo, type ReactNode } from "react";
-import { statusFor, useClock } from "@/lib/clock-store";
+import { memo, useEffect, useState, type ReactNode } from "react";
+import { statusFor, useClock, useClockStore } from "@/lib/clock-store";
 import { formatClock, formatCount } from "@/lib/format";
 import { CLOCK_DURATION_MS, REACTIONS, type ClockStatus, type Reaction } from "@/lib/types";
 import { formatWait, useSabotageCooldown } from "@/lib/sabotage-cooldown";
@@ -110,14 +110,34 @@ const MOBILE_STATUS: Record<ClockStatus, [string, string]> = {
   safe: ["SAFE", "border-emerald-400/40 bg-emerald-500/10 text-emerald-300"],
   warning: ["TICKING LOW", "border-amber-400/40 bg-amber-500/10 text-amber-300"],
   critical: ["CRITICAL", "border-red-400/50 bg-red-500/15 text-red-300 animate-pulse"],
-  locked: ["LOCKED FOREVER", "border-amber-300/50 bg-amber-300/10 text-amber-200"],
+  locked: ["SEASON OVER", "border-amber-300/50 bg-amber-300/10 text-amber-200"],
 };
 
-/** Status pill for phones, where the header has no room for it. */
-function MobileStatus({ status, paused }: { status: ClockStatus; paused: boolean }) {
-  const [label, cls] = paused ? ["STARTING SOON", "border-sky-400/40 bg-sky-500/10 text-sky-300"] : MOBILE_STATUS[status];
+/** Counts down to the next season's opening while a season is over (server-synced time). */
+function NextSeasonIn({ at }: { at: number }) {
+  const store = useClockStore();
+  const [left, setLeft] = useState(() => Math.max(0, at - store.now()));
+  useEffect(() => {
+    const id = setInterval(() => setLeft(Math.max(0, at - store.now())), 1000);
+    return () => clearInterval(id);
+  }, [at, store]);
+  const s = Math.ceil(left / 1000);
   return (
-    <span className={`rounded-full border px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] min-[400px]:hidden ${cls}`}>
+    <span className="font-mono tabular-nums text-white">
+      {s > 0 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "any second"}
+    </span>
+  );
+}
+
+/** Status pill for phones, where the header has no room for it. */
+function MobileStatus({ status, paused, awaiting }: { status: ClockStatus; paused: boolean; awaiting: boolean }) {
+  const [label, cls] = paused
+    ? ["STARTING SOON", "border-sky-400/40 bg-sky-500/10 text-sky-300"]
+    : awaiting
+      ? ["READY", "border-emerald-400/40 bg-emerald-500/10 text-emerald-300"]
+      : MOBILE_STATUS[status];
+  return (
+    <span className={`whitespace-nowrap rounded-full border px-2.5 py-1 font-mono text-[10px] tracking-[0.14em] min-[400px]:hidden ${cls}`}>
       {label}
     </span>
   );
@@ -202,6 +222,9 @@ export default function CountdownStage({
   shocks,
   deltas,
   finalHandle,
+  season = 1,
+  awaiting = false,
+  nextSeasonAt = null,
   onRemoveFloater,
   onRemoveShock,
   onRemoveDelta,
@@ -220,6 +243,11 @@ export default function CountdownStage({
   shocks: Shock[];
   deltas: Delta[];
   finalHandle: string | null;
+  season?: number;
+  /** Season open, frozen at 60:00 until its first save. */
+  awaiting?: boolean;
+  /** While a season is over: when the next one opens (server ms). */
+  nextSeasonAt?: number | null;
   onRemoveFloater: (id: number) => void;
   onRemoveShock: (id: number) => void;
   onRemoveDelta: (id: number) => void;
@@ -266,9 +294,12 @@ export default function CountdownStage({
       >
         The internet&apos;s 60-minute clock. <span className="text-white">Don&apos;t let it die.</span>
       </h1>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-2">
         <ActivityPill perMin={activityPerMin} />
-        <MobileStatus status={status} paused={paused} />
+        <span className="whitespace-nowrap rounded-full border border-white/15 bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] font-bold tracking-[0.14em] text-slate-200">
+          SEASON {season}
+        </span>
+        <MobileStatus status={status} paused={paused} awaiting={awaiting && !paused} />
       </div>
 
       <div className="relative mt-2 flex w-full flex-col items-center sm:mt-5">
@@ -323,11 +354,24 @@ export default function CountdownStage({
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mt-2 inline-flex items-center gap-2 rounded-full border border-amber-300/40 bg-amber-300/10 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.2em] text-amber-200"
+            className="mt-2 flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-2xl border border-amber-300/40 bg-amber-300/10 px-3 py-1 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-amber-200"
           >
-            <Lock className="h-3.5 w-3.5" /> Locked forever
-            {finalHandle && <span className="text-amber-100">· @{finalHandle} immortalized</span>}
+            <span className="inline-flex items-center gap-2 whitespace-nowrap">
+              <Lock className="h-3.5 w-3.5" /> Season {season} is over
+            </span>
+            {finalHandle && <span className="text-amber-100">@{finalHandle} is the Final Savior</span>}
           </motion.div>
+        )}
+        {locked && nextSeasonAt && (
+          <p className="mt-2 text-center text-sm text-slate-300">
+            Season {season + 1} opens in <NextSeasonIn at={nextSeasonAt} />
+          </p>
+        )}
+
+        {awaiting && !paused && !locked && (
+          <div className="mt-2 inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1 text-center font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-200">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" /> Season {season} starts with the first save
+          </div>
         )}
       </div>
 
@@ -350,7 +394,7 @@ export default function CountdownStage({
           Reset to 60:00
           <span className="rounded-lg bg-black/20 px-1.5 py-0.5 font-mono text-base">$2</span>
         </button>
-        <SabotageButton onSabotage={onSabotage} disabled={disabled} />
+        <SabotageButton onSabotage={onSabotage} disabled={disabled || awaiting} />
         <button
           onClick={onMega}
           disabled={disabled}

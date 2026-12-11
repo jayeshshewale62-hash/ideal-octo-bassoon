@@ -16,7 +16,7 @@ export type RefundReason = "clock_locked" | "invalid_details";
 export type RefundRowStatus = "requesting" | DodoRefundStatus | "error";
 
 const REASON_TEXT: Record<RefundReason, string> = {
-  clock_locked: "Automatic refund: the clock had already run out (or was paused) when this payment arrived.",
+  clock_locked: "Automatic refund: the clock couldn't take this payment when it arrived (the season had ended, the clock was paused, or a sabotage came before the season started).",
   invalid_details: "Automatic refund: the details sent with this checkout could not be applied.",
 };
 

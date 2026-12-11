@@ -57,6 +57,7 @@ export function SaviorCard({
   onReport,
 }: {
   savior: Savior;
+  /** The season is over and this is its Final Savior. */
   locked?: boolean;
   endAt?: number | null;
   preview?: boolean;
@@ -68,7 +69,7 @@ export function SaviorCard({
   const mega = savior.is_mega;
   const claimed = savior.claimed_at_ms;
 
-  const eyebrow = locked ? "Immortalized Final Savior" : mega ? "Mega Savior · Gold Crown" : "Current Savior";
+  const eyebrow = locked ? `Season ${savior.season} Final Savior` : mega ? "Mega Savior · Gold Crown" : "Current Savior";
 
   const inner = (
     <article
@@ -218,7 +219,7 @@ export default function SaviorSpotlight(props: {
   const { savior } = props;
   return (
     <section id="spotlight" aria-labelledby="spotlight-title" className="mx-auto w-full max-w-3xl scroll-mt-20 px-3 sm:px-6">
-      <SectionTitle id="spotlight-title" kicker="The spotlight" title={props.locked ? "Final Savior" : "Who owns the internet right now"} />
+      <SectionTitle id="spotlight-title" kicker="The spotlight" title={props.locked ? "This season's Final Savior" : "Who owns the internet right now"} />
       <AnimatePresence mode="popLayout">
         {savior ? (
           <motion.div

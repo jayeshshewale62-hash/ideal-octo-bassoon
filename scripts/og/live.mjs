@@ -30,7 +30,7 @@ const COLORS = {
 
 const buckets = [
   { key: "soon", tone: "soon", label: "Starting soon", clock: "60:00", fill: 24, tag: "Get notified when it starts." },
-  { key: "dead", tone: "dead", label: "It died. Locked forever.", clock: "00:00", fill: 0, tag: "The internet let it die." },
+  { key: "dead", tone: "dead", label: "Season over. It died.", clock: "00:00", fill: 0, tag: "A new season starts soon." },
 ];
 for (const m of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]) {
   buckets.push({

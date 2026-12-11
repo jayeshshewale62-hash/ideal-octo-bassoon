@@ -73,6 +73,7 @@ export default function SaveModal({
     held_seconds: 0,
     clicks: 0,
     is_pioneer: false,
+    season: 1,
   };
 
   async function submit(e: React.SyntheticEvent) {
@@ -291,8 +292,8 @@ export default function SaveModal({
             <SaviorCard savior={preview} preview />
           </div>
           <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
-            Your card owns the homepage until someone else saves. If the clock hits zero while you hold it, you are
-            immortalized as the Final Savior — forever.
+            Your card owns the homepage until someone else saves. If the clock hits zero while you hold it, you become
+            this season&apos;s Final Savior, kept in the record forever.
           </p>
         </div>
       </div>

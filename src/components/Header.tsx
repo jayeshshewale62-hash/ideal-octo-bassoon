@@ -6,7 +6,7 @@ const STATUS: Record<ClockStatus, { label: string; cls: string; dot: string }> =
   safe: { label: "SAFE", cls: "border-emerald-400/40 bg-emerald-500/10 text-emerald-300", dot: "bg-emerald-400" },
   warning: { label: "TICKING LOW", cls: "border-amber-400/40 bg-amber-500/10 text-amber-300", dot: "bg-amber-400" },
   critical: { label: "CRITICAL", cls: "border-red-400/50 bg-red-500/15 text-red-300 animate-pulse", dot: "bg-red-500" },
-  locked: { label: "LOCKED FOREVER", cls: "border-amber-300/50 bg-amber-300/10 text-amber-200", dot: "bg-amber-300" },
+  locked: { label: "SEASON OVER", cls: "border-amber-300/50 bg-amber-300/10 text-amber-200", dot: "bg-amber-300" },
 };
 
 /** The dontletitdie.online mark: a bomb whose face is a clock one tick before midnight. Mirrors public/logo.svg. */

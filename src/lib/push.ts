@@ -1,4 +1,6 @@
 import { formatDuration, formatMMSS } from "./format";
+import { advanceSeason } from "./db";
+import { SEASON_BREAK_MS } from "./types";
 import { sendPush, type PushMessage, type PushTarget, type SendOptions, type VapidKeys } from "./webpush";
 
 /**
@@ -185,15 +187,21 @@ export const MESSAGES = {
     url: "/?utm_source=push&utm_medium=web_push&utm_campaign=launch",
     tag: "launch",
   }),
+  seasonOpen: (season: number): PushMessage => ({
+    title: `🏁 Season ${season} is open!`,
+    body: `The clock is frozen at 60:00. The first $2 save starts Season ${season} and takes the spotlight.`,
+    url: `/?utm_source=push&utm_medium=web_push&utm_campaign=season_${season}`,
+    tag: "launch",
+  }),
   danger: (sec: number): PushMessage => ({
     title: sec <= 120 ? "🚨 Under 2 minutes left!" : "💣 Under 5 minutes left!",
-    body: `${formatMMSS(sec)} on the clock. Save it for $2 before the internet's clock dies forever.`,
+    body: `${formatMMSS(sec)} on the clock. Save it for $2 before this season dies.`,
     url: "/?utm_source=push&utm_medium=web_push&utm_campaign=danger",
     tag: "danger",
   }),
-  dead: (): PushMessage => ({
-    title: "☠️ It died.",
-    body: "Nobody saved it in time. dontletitdie.online is locked forever. See who held on last.",
+  dead: (season: number): PushMessage => ({
+    title: `☠️ Season ${season} is over.`,
+    body: `Nobody saved it in time. See who held on last. Season ${season + 1} opens in ${Math.round(SEASON_BREAK_MS / 60_000)} minutes.`,
     url: "/?utm_source=push&utm_medium=web_push&utm_campaign=dead",
     tag: "dead",
   }),
@@ -213,24 +221,38 @@ export const MESSAGES = {
 
 /**
  * Looks at the clock and queues whatever alert is due. Each fires once:
- * launch once ever, the 5- and 2-minute warnings once per savior's reign, death once.
+ * launch / season-open once per season, the 5- and 2-minute warnings once per savior's reign,
+ * season over once per season.
  */
 export async function checkClock(db: D1Database, now = Date.now()): Promise<string[]> {
+  await advanceSeason(db, now);
   const s = await db
-    .prepare("SELECT expires_at_ms, is_locked, paused_remaining_ms, current_savior_id FROM site_state WHERE id = 1")
-    .first<{ expires_at_ms: number; is_locked: number; paused_remaining_ms: number | null; current_savior_id: string | null }>();
+    .prepare("SELECT expires_at_ms, is_locked, paused_remaining_ms, current_savior_id, season, season_started_at_ms FROM site_state WHERE id = 1")
+    .first<{
+      expires_at_ms: number;
+      is_locked: number;
+      paused_remaining_ms: number | null;
+      current_savior_id: string | null;
+      season: number;
+      season_started_at_ms: number | null;
+    }>();
   if (!s || s.paused_remaining_ms != null) return [];
+  const season = s.season || 1;
   const queued: string[] = [];
   const add = async (key: string, msg: PushMessage, ttl: number, maxAge: number) => {
     if (await enqueue(db, key, msg, ttl, maxAge, now)) queued.push(key);
   };
   const left = s.expires_at_ms - now;
-  if (s.is_locked === 1 || left <= 0) {
-    await add("dead", MESSAGES.dead(), 86_400, 6 * 3_600_000);
+  // Open and waiting for its first save: Season 1's launch alert, or "Season N is open".
+  if (s.is_locked === 0 && s.season_started_at_ms == null) {
+    if (season === 1) await add("launch", MESSAGES.launch(), 3_600, 10 * 60_000);
+    else await add(`open:${season}`, MESSAGES.seasonOpen(season), 3_600, 10 * 60_000);
     return queued;
   }
-  // Running: launch fires on the first tick after `clock:start` (if it went live in the last hour).
-  if (left > 55 * 60_000 && !s.current_savior_id) await add("launch", MESSAGES.launch(), 3_600, 10 * 60_000);
+  if (s.is_locked === 1 || left <= 0) {
+    await add(season === 1 ? "dead" : `dead:${season}`, MESSAGES.dead(season), 1_800, 20 * 60_000);
+    return queued;
+  }
   const reign = s.current_savior_id ?? "none";
   const sec = Math.floor(left / 1000);
   // A save (new reign) or a clock above 5:00 makes any queued warning stale.

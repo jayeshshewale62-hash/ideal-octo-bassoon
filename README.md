@@ -4,7 +4,8 @@
 
 A real-time global countdown on **Cloudflare's Always-Free tier**. Creators pay **$2 to reset the clock to 60:00**
 and take the homepage spotlight, **$10 for a gold Mega Savior crown**, or **$1 to sabotage** and shave 5:00 off.
-If it ever reaches `00:00`, the site **locks forever** and the last savior is immortalized.
+If it ever reaches `00:00`, the **season is over**: the last savior becomes that season's Final Savior, and after a
+30-minute break the next season opens, frozen at 60:00 until its first save.
 
 | Layer       | Choice                                                                              | Cost   |
 | ----------- | ----------------------------------------------------------------------------------- | ------ |
@@ -64,6 +65,7 @@ npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0006
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0007_push.sql
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0008_sabotage_cooldown.sql
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0009_payment_refunds.sql
+npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0010_seasons.sql
 ```
 
 `0001` creates `site_state` (singleton `id = 1`), `saviors` and `battle_events` (`payment_id UNIQUE`) and is
@@ -172,9 +174,9 @@ minutes left, or "died". The 22 images are pre-rendered in `public/og/live/` by 
 | Command                  | What it does                                                                 |
 | ------------------------ | ---------------------------------------------------------------------------- |
 | `npm run clock:hold`     | Freeze at 60:00 and unlock. Use before launch and while payments are down.   |
-| `npm run clock:start`    | Start (or resume) the countdown from the frozen time.                        |
+| `npm run clock:start`    | Start (or resume) the countdown. At launch this opens Season 1, frozen at 60:00 until the first save. |
 | `npm run clock:pause`    | Freeze at the current remaining time.                                        |
-| `npm run clock:status`   | Show running / paused / locked and the time left.                            |
+| `npm run clock:status`   | Show the season and whether it's running, paused, waiting or over.            |
 
 While paused, the clock shows "Clock starts soon", the buttons are disabled, checkout is refused, webhook payments
 are not applied, and the clock can never lock. Add `-- --local` to act on the local database.
@@ -270,17 +272,17 @@ Save modal ─► POST /api/checkout ─► strict validation + URL allowlist �
             2. ±5 minute timestamp window (replay protection)
             3. purchased product_id decides save/mega/sabotage; metadata re-validated
             4. ONE atomic D1 batch:
-               lock-if-expired → INSERT OR IGNORE event (only if unlocked & alive)
+               season transitions → INSERT OR IGNORE event (only if the clock can take it)
                → every later statement guarded on that new event row existing
 ```
 
 - **Idempotent:** `payment_id UNIQUE` plus `INSERT OR IGNORE`, so a retried webhook changes nothing.
 - **Panic floor:** sabotage applies only when more than 10s remain, and clamps to
   `MAX(expires − 5 min, now + 10 s)`.
-- **Lock:** a webhook after `00:00` (or `is_locked = 1`) never overwrites the Immortalized Final Savior.
-  It's logged as `payment after lock — refund manually` for you to refund in Dodo.
+- **Season over:** a webhook after `00:00` never overwrites the season's Final Savior. The payment is refunded
+  automatically (see Automatic refunds).
 - **Never from redirects:** `/?saved=1` only opens the share card, which waits for the webhook-applied event.
-- `/api/checkout` refuses to sell when the clock is dead.
+- `/api/checkout` refuses to sell while a season is over, and refuses sabotages before a season has started.
 
 ### URL safety
 
@@ -304,6 +306,28 @@ re-validated URL. Creator links carry `rel="noopener noreferrer ugc"`.
   video descriptions.
 
 ---
+
+## 🏁 Seasons
+
+A dead clock no longer ends the site. Each season moves through three states:
+
+| State | `site_state` | What visitors see |
+|---|---|---|
+| **Waiting** | `is_locked = 0`, `season_started_at_ms IS NULL` | Clock frozen at 60:00, "Season N starts with the first save". Saves allowed; sabotage disabled. |
+| **Running** | `is_locked = 0`, `season_started_at_ms` set | The normal game. |
+| **Over** | `is_locked = 1`, `next_season_at_ms` set | 00:00, the season's Final Savior, "Season N+1 opens in 29:12". No purchases. |
+
+- **The first save starts a season** (`season_started_at_ms`), so an empty season can't die every hour.
+- **At 00:00** the season is over. `next_season_at_ms = expires_at_ms + SEASON_BREAK_MS` (30 minutes, in
+  `src/lib/types.ts`).
+- **When the break ends** the season is archived into `seasons` (dates, totals, closest save, Final Savior) and the
+  next one opens. Counters, reactions and the spotlight reset; saviors and battle events keep their `season`.
+  The Hall of Fame (longest survivors) stays all-time.
+- **No timer needed.** Transitions happen on the next read, checkout, webhook or push cron tick, each as one guarded
+  D1 batch, so they run exactly once. A site nobody visits for hours ends one season and opens the next in a single step.
+- **Push:** "Season N is over" once per season; "Season N is open" when the next one opens (Season 1 keeps the
+  launch alert).
+- **Profiles:** `/savior/[id]` shows "Season N Final Savior" for final saviors, forever.
 
 ## 💸 Automatic refunds
 
@@ -437,6 +461,8 @@ migrations/0009_payment_refunds.sql    automatic refunds for payments that can't
 src/lib/refunds.ts              auto-refund via Dodo (idempotent), refund webhooks, buyer status
 src/pages/api/payment-status.ts lets the return page say "you were refunded"
 src/lib/track.ts                checkout funnel events for Google Tag Manager
+migrations/0010_seasons.sql     seasons: archive table, season columns
+src/components/SeasonsArchive.tsx  "Past seasons" list on the home page
 src/lib/cooldown.ts             sabotage cooldown: hashed keys, atomic claim, release, webhook update
 src/lib/sabotage-cooldown.ts    browser side: localStorage end time, countdown hook
 public/sw.js                    service worker: shows push notifications

@@ -3,6 +3,8 @@ import { getConfig, json } from "@/lib/config";
 import { claimCooldown, cooldownKeys, cooldownSeconds, releaseCooldown } from "@/lib/cooldown";
 import { newCheckoutRef } from "@/lib/refunds";
 import { createCheckoutSession, DodoError } from "@/lib/dodo";
+import { advanceSeason } from "@/lib/db";
+import { formatDuration } from "@/lib/format";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
 import { moderateLinks, moderateText } from "@/lib/moderation";
 import { validateCheckout } from "@/lib/validate";
@@ -42,16 +44,37 @@ export const POST: APIRoute = async ({ locals, request }) => {
   const text = moderateText(input, input.kind);
   if (!text.ok) return json({ error: text.error, field: text.field, policy: text.reason }, { status: 400 });
 
-  // Never take money for a dead clock.
+  // Never take money for a clock that can't take it: season over, paused, or (for a sabotage)
+  // a season still waiting for its first save.
+  const now = Date.now();
+  await advanceSeason(cfg.db!, now);
   const state = await cfg.db!
-    .prepare("SELECT expires_at_ms, is_locked, paused_remaining_ms FROM site_state WHERE id = 1")
-    .first<{ expires_at_ms: number; is_locked: number; paused_remaining_ms: number | null }>();
+    .prepare("SELECT expires_at_ms, is_locked, paused_remaining_ms, season, season_started_at_ms, next_season_at_ms FROM site_state WHERE id = 1")
+    .first<{
+      expires_at_ms: number;
+      is_locked: number;
+      paused_remaining_ms: number | null;
+      season: number;
+      season_started_at_ms: number | null;
+      next_season_at_ms: number | null;
+    }>();
   if (!state) return json({ error: "Clock unavailable. Try again." }, { status: 503 });
   if (state.paused_remaining_ms != null) {
     return json({ error: "The clock hasn't started yet. Check back soon!" }, { status: 409 });
   }
-  if (state.is_locked === 1 || state.expires_at_ms <= Date.now()) {
-    return json({ error: "The clock is dead. dontletitdie.online is locked forever." }, { status: 409 });
+  const season = state.season || 1;
+  if (state.is_locked === 1 || (state.season_started_at_ms != null && state.expires_at_ms <= now)) {
+    const wait = state.next_season_at_ms ? Math.max(60, Math.ceil((state.next_season_at_ms - now) / 1000)) : null;
+    return json(
+      { error: `Season ${season} is over. ${wait ? `Season ${season + 1} opens in ${formatDuration(wait)}.` : `Season ${season + 1} opens soon.`}` },
+      { status: 409 },
+    );
+  }
+  if (input.kind === "sabotage" && state.season_started_at_ms == null) {
+    return json(
+      { error: `Season ${season} hasn't started yet: it starts with the first save. Nothing to sabotage!` },
+      { status: 409 },
+    );
   }
 
   const metadata: Record<string, string> = {

@@ -20,6 +20,26 @@ export interface SiteState {
   updated_at_ms: number;
   /** Set while the clock is paused (e.g. before launch): the frozen remaining time. */
   paused_remaining_ms: number | null;
+  /** Current season number (1, 2, …). */
+  season: number;
+  /** The season is open but frozen at 60:00 until its first save starts it. */
+  awaiting_first_save: boolean;
+  season_started_at_ms: number | null;
+  /** While a season is over (is_locked): when the next season opens. */
+  next_season_at_ms: number | null;
+}
+
+/** A finished season, archived when the next one opens. */
+export interface SeasonSummary {
+  number: number;
+  started_at_ms: number | null;
+  ended_at_ms: number;
+  total_saves: number;
+  total_sabotages: number;
+  total_pool_cents: number;
+  closest_save_sec: number | null;
+  closest_save_handle: string | null;
+  final_savior: { id: string; name: string; handle: string; platform: Platform } | null;
 }
 
 export interface Savior {
@@ -40,6 +60,8 @@ export interface Savior {
   clicks: number;
   /** One of the first 100 saviors ("Early Pioneer" badge, see lib/badges.ts). */
   is_pioneer: boolean;
+  /** The season this save was made in. */
+  season: number;
 }
 
 export interface BattleEvent {
@@ -66,6 +88,8 @@ export interface Snapshot {
   waitlistCount: number | null;
   /** Sign-ups needed to unlock the clock (PUBLIC_WAITLIST_GOAL, default 100). */
   waitlistGoal: number;
+  /** Most recent finished seasons, newest first. */
+  pastSeasons: SeasonSummary[];
 }
 
 export const PRICES_CENTS: Record<CheckoutKind, number> = { save: 200, mega: 1000, sabotage: 100 };
@@ -73,3 +97,5 @@ export const PRICES_CENTS: Record<CheckoutKind, number> = { save: 200, mega: 100
 export const CLOCK_DURATION_MS = 60 * 60 * 1000;
 export const SABOTAGE_MS = 5 * 60 * 1000;
 export const PANIC_FLOOR_MS = 10 * 1000;
+/** Break between a season ending (00:00) and the next one opening. */
+export const SEASON_BREAK_MS = 30 * 60 * 1000;

@@ -12,13 +12,14 @@ const rules = [
   ["👑", "$10 — Mega Savior", "The same reset, plus a gold crown, an animated gold frame and a gold entry in the battle log."],
   ["💀", "$1 — Sabotage", "Shaves 5:00 off the clock and shakes every screen. The 10-second panic floor means it can never push the clock below 00:10. Each person can sabotage once every 3 minutes."],
   ["🏆", "Hall of Fame", "Ranks the longest anyone has held the spotlight before being dethroned. Beat the #1 record and you're a legend."],
-  ["🔒", "If it hits 00:00", "The site locks forever. The last savior is immortalized as the Final Savior. No more saves or sabotages, ever."],
+  ["🔒", "If it hits 00:00", "The season is over. The last savior becomes that season's Final Savior, kept forever in the Past Seasons record."],
+  ["🏁", "Then a new season", "After a 30-minute break the next season opens, frozen at 60:00. The first $2 save starts the countdown and takes the spotlight. Sabotages open once it's running."],
 ];
 ---
 
 <BaseLayout
   title="Rules — How the 60-Minute Clock Works | dontletitdie.online"
-  description="The rules of dontletitdie.online: $2 resets the internet's clock to 60:00, $10 claims the gold Mega Savior crown, $1 sabotages 5 minutes off with a 10-second panic floor. If it hits zero it locks forever."
+  description="The rules of dontletitdie.online: $2 resets the internet's clock to 60:00, $10 claims the gold Mega Savior crown, $1 sabotages 5 minutes off with a 10-second panic floor. If it hits zero the season ends and a new one begins."
   path="/rules"
 >
   <Backdrop />
@@ -50,7 +51,7 @@ const rules = [
         <li>The clock only changes after a <strong>cryptographically verified</strong> payment confirmation from Dodo Payments reaches our server. Returning from checkout never changes anything on its own.</li>
         <li>Every payment applies <strong>exactly once</strong>, even if the confirmation is retried.</li>
         <li>Dodo Payments is the Merchant of Record: global cards, Apple Pay and Google Pay, with VAT and sales tax handled.</li>
-        <li>Spotlight placements are digital and ephemeral, and are non-refundable once applied. Payments that arrive after the clock has locked are refunded. See the <a href="/refund">Refund Policy</a> and <a href="/terms">Terms</a>.</li>
+        <li>Spotlight placements are digital and ephemeral, and are non-refundable once applied. Payments that arrive after a season has ended (or before a sabotage can apply) are refunded automatically. See the <a href="/refund">Refund Policy</a> and <a href="/terms">Terms</a>.</li>
       </ul>
 
       <h2>Content rules</h2>

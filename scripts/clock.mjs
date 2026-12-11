@@ -2,7 +2,8 @@
 // Control the global clock in D1.
 //   node scripts/clock.mjs hold     pause at 60:00 and unlock (use before launch)
 //   node scripts/clock.mjs pause    freeze at the current remaining time
-//   node scripts/clock.mjs start    start / resume the countdown
+//   node scripts/clock.mjs start    start / resume the countdown. At launch (no saves yet) this opens
+//                                   Season 1, frozen at 60:00 until the first save starts it.
 //   node scripts/clock.mjs status   show the current state
 // Add --local to act on the local dev database instead of production.
 import { spawnSync } from "node:child_process";
@@ -16,8 +17,10 @@ const SQL = {
   start: `UPDATE site_state SET expires_at_ms = ${NOW} + paused_remaining_ms, paused_remaining_ms = NULL, updated_at_ms = ${NOW}
           WHERE id = 1 AND paused_remaining_ms IS NOT NULL`,
 };
-const STATUS = `SELECT CASE WHEN is_locked = 1 THEN 'LOCKED FOREVER'
+const STATUS = `SELECT 'Season ' || season AS season,
+                       CASE WHEN is_locked = 1 THEN 'SEASON OVER (next opens ' || datetime(next_season_at_ms / 1000, 'unixepoch') || ' UTC)'
                             WHEN paused_remaining_ms IS NOT NULL THEN 'PAUSED'
+                            WHEN season_started_at_ms IS NULL THEN 'WAITING FOR FIRST SAVE'
                             ELSE 'RUNNING' END AS state,
                        printf('%02d:%02d', secs / 60, secs % 60) AS remaining,
                        total_saves, total_sabotages

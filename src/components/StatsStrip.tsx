@@ -19,26 +19,29 @@ export default function StatsStrip({ state }: { state: SiteState }) {
     },
     {
       icon: Crosshair,
-      label: "Closest save ever",
+      label: "Closest save",
       value: state.closest_save_sec != null ? formatMMSS(state.closest_save_sec) : "—",
       sub: state.closest_save_handle ? `@${state.closest_save_handle}` : "no saves yet",
       key: `${state.closest_save_sec}`,
     },
     {
       icon: MousePointerClick,
-      label: "Total clicks sent",
+      label: "Clicks sent",
       value: formatCount(state.total_clicks),
       key: `${state.total_clicks}`,
     },
     {
       icon: DollarSign,
-      label: "Total pool raised",
+      label: "Pool raised",
       value: <span className="gold-text">{formatUSD(state.total_pool_cents)}</span>,
       key: `${state.total_pool_cents}`,
     },
   ];
   return (
-    <section id="stats" aria-label="Live stats" className="mx-auto w-full max-w-5xl px-3 sm:px-6">
+    <section id="stats" aria-label={`Season ${state.season} stats`} className="mx-auto w-full max-w-5xl px-3 sm:px-6">
+      <p className="mb-2.5 text-center font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500 sm:text-[11px]">
+        Season {state.season} stats
+      </p>
       <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
         {tiles.map((t) => (
           <div key={t.label} className="glass rounded-2xl p-3.5 sm:p-5">

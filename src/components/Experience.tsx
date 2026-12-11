@@ -25,6 +25,7 @@ import SaviorSpotlight from "./SaviorSpotlight";
 import NotifyForm from "./NotifyForm";
 import type { ReportTarget } from "./ReportModal";
 import type { ShareData } from "./ShareModal";
+import SeasonsArchive from "./SeasonsArchive";
 import { track, trackEcommerce } from "@/lib/track";
 import StatsStrip from "./StatsStrip";
 
@@ -50,6 +51,12 @@ const SabotageModal = lazy(loadSabotageModal);
 const ShareModal = lazy(loadShareModal);
 const ReportModal = lazy(() => import("./ReportModal"));
 
+/** Clock reading to hold still: the pause value, or a full 60:00 while a season waits for its first save. */
+function frozenMs(st: Snapshot["siteState"]): number | null {
+  if (st.paused_remaining_ms != null) return st.paused_remaining_ms;
+  return st.awaiting_first_save && !st.is_locked ? CLOCK_DURATION_MS : null;
+}
+
 export default function Experience({
   initial,
   appUrl,
@@ -67,13 +74,14 @@ export default function Experience({
         initial.siteState.expires_at_ms,
         initial.siteState.is_locked,
         initial.serverNowMs,
-        initial.siteState.paused_remaining_ms,
+        frozenMs(initial.siteState),
       ),
   );
   const [snap, setSnap] = useState<Snapshot>(initial);
   const status = useClockOf(store, (r) => statusFor(r));
   const locked = status === "locked";
   const paused = !locked && snap.siteState.paused_remaining_ms != null;
+  const awaiting = !locked && !paused && snap.siteState.awaiting_first_save;
 
   const [soundOn, setSoundOn] = useState(false);
   const [activity, setActivity] = useState(demo ? 42 : 0);
@@ -109,9 +117,9 @@ export default function Experience({
     store.set({
       expiresAt: snap.siteState.expires_at_ms,
       locked: snap.siteState.is_locked,
-      paused: snap.siteState.paused_remaining_ms,
+      paused: frozenMs(snap.siteState),
     });
-  }, [store, snap.siteState.expires_at_ms, snap.siteState.is_locked, snap.siteState.paused_remaining_ms]);
+  }, [store, snap.siteState]);
 
   // ── Prefetch the purchase/share windows when the browser is idle ───
   useEffect(() => {
@@ -214,13 +222,25 @@ export default function Experience({
     if (prevStatus.current !== "locked" && status === "locked") {
       sound.thud();
       const h = snap.currentSavior?.handle;
-      showBanner(h ? `🔒 THE CLOCK DIED. @${h} IS IMMORTALIZED FOREVER.` : "🔒 THE CLOCK DIED.", "mono");
+      const n = snap.siteState.season;
+      showBanner(h ? `🔒 SEASON ${n} IS OVER. @${h} IS THE FINAL SAVIOR.` : `🔒 SEASON ${n} IS OVER.`, "mono");
       void import("canvas-confetti").then(({ default: c }) =>
         c({ particleCount: 140, spread: 120, origin: { y: 0.3 }, colors: ["#FBBF24", "#e2e8f0", "#94a3b8"] }),
       );
     }
     prevStatus.current = status;
-  }, [status, showBanner, snap.currentSavior?.handle]);
+  }, [status, showBanner, snap.currentSavior?.handle, snap.siteState.season]);
+
+  // ── A new season opens ─────────────────────────────────────────────
+  const prevSeason = useRef(initial.siteState.season);
+  useEffect(() => {
+    const n = snap.siteState.season;
+    if (n > prevSeason.current) {
+      showBanner(`🏁 SEASON ${n} IS OPEN. THE FIRST SAVE STARTS THE CLOCK.`, "emerald");
+      seenEvents.current.clear();
+    }
+    prevSeason.current = n;
+  }, [snap.siteState.season, showBanner]);
 
   // ── LIVE: poll /api/state (3s, 1.5s when ≤ 20s) — no WebSockets needed ──
   const ingest = useCallback(
@@ -447,6 +467,7 @@ export default function Experience({
         held_seconds: 0,
         clicks: 0,
         is_pioneer: true,
+        season: 1,
       };
       const ev: BattleEvent = {
         id: `demo-ev-${nextId()}`,
@@ -623,6 +644,9 @@ export default function Experience({
           shocks={shocks}
           deltas={deltas}
           finalHandle={locked ? snap.currentSavior?.handle ?? null : null}
+          season={snap.siteState.season}
+          awaiting={awaiting}
+          nextSeasonAt={locked ? snap.siteState.next_season_at_ms : null}
           onRemoveFloater={(id) => setFloaters((f) => f.filter((x) => x.id !== id))}
           onRemoveShock={(id) => setShocks((s) => s.filter((x) => x.id !== id))}
           onRemoveDelta={(id) => setDeltas((d) => d.filter((x) => x.id !== id))}
@@ -643,6 +667,7 @@ export default function Experience({
             onReport={(s) => setReportTarget({ type: "savior", id: s.id, label: `@${s.handle}'s spotlight` })}
           />
           <HallOfFame saviors={snap.longestSurvivors} current={snap.currentSavior} locked={locked} endAt={expiresMs} />
+          <SeasonsArchive seasons={snap.pastSeasons ?? []} />
           <StatsStrip state={snap.siteState} />
           <BattleLog
             events={snap.recentEvents}
