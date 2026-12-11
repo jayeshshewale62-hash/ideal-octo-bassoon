@@ -36,6 +36,14 @@ export const PLATFORM_META: Record<
     className: "border-[#25F4EE]/50 bg-[#25F4EE]/10 text-[#7ffaf6] shadow-[2px_0_0_rgba(254,44,85,0.45)]",
     placeholder: "https://www.tiktok.com/@yourhandle",
   },
+  twitch: {
+    label: "Twitch",
+    short: "TW",
+    color: "#9146FF",
+    glow: "rgba(145,70,255,0.55)",
+    className: "border-[#9146FF]/60 bg-[#9146FF]/15 text-[#c4a1ff]",
+    placeholder: "https://www.twitch.tv/yourchannel",
+  },
 };
 
 export function PlatformGlyph({ platform, className = "h-3.5 w-3.5" }: { platform: Platform; className?: string }) {
@@ -64,6 +72,13 @@ export function PlatformGlyph({ platform, className = "h-3.5 w-3.5" }: { platfor
       return (
         <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
           <path d="M19.6 6.7a4.8 4.8 0 0 1-3.8-4.2V2h-3.4v13.6a2.9 2.9 0 1 1-2-2.7V9.4a6.3 6.3 0 1 0 5.4 6.2V8.8a8.2 8.2 0 0 0 3.8 1.2V6.7z" />
+        </svg>
+      );
+    case "twitch":
+      return (
+        <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+          <path d="M4.3 2 2.5 6.4v14h4.8V23h2.7l2.6-2.6h3.9l5.2-5.2V2H4.3zm15.6 12.3-3 3h-4.8l-2.6 2.6v-2.6H5.6V3.8h14.3v10.5z" />
+          <path d="M15.6 7.1h1.8v5.3h-1.8zM10.8 7.1h1.8v5.3h-1.8z" />
         </svg>
       );
   }

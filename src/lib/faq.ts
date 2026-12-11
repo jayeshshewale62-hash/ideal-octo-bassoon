@@ -22,7 +22,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "Can saving the clock send organic traffic to my channel?",
-    a: "Yes. While you hold the spotlight, every visitor sees your card with a Visit Creator button that links to your YouTube, Instagram, X or TikTok profile, and every click is counted live. Your public savior profile page is indexed by search engines and is a shareable link for your bio and video descriptions.",
+    a: "Yes. While you hold the spotlight, every visitor sees your card with a Visit Creator button that links to your YouTube, Twitch, TikTok, Instagram or X profile, and every click is counted live. Your public savior profile page is indexed by search engines and is a shareable link for your bio and video descriptions.",
   },
   {
     q: "Is payment secure and are taxes handled?",

@@ -1,16 +1,17 @@
 import type { CheckoutKind, Platform } from "./types";
 
 /** Strict HTTPS allowlist. Subdomains (www., m., vm., …) of these are accepted. */
-export const ALLOWED_HOSTS = ["youtube.com", "youtu.be", "instagram.com", "x.com", "twitter.com", "tiktok.com"] as const;
+export const ALLOWED_HOSTS = ["youtube.com", "youtu.be", "instagram.com", "x.com", "twitter.com", "tiktok.com", "twitch.tv"] as const;
 
 export const PLATFORM_HOSTS: Record<Platform, readonly string[]> = {
   youtube: ["youtube.com", "youtu.be"],
   instagram: ["instagram.com"],
   x: ["x.com", "twitter.com"],
   tiktok: ["tiktok.com"],
+  twitch: ["twitch.tv"],
 };
 
-export const PLATFORMS: Platform[] = ["youtube", "instagram", "x", "tiktok"];
+export const PLATFORMS: Platform[] = ["youtube", "twitch", "tiktok", "instagram", "x"];
 
 const YT_ID = /^[A-Za-z0-9_-]{11}$/;
 

@@ -175,7 +175,7 @@ export function moderateLinks(body: Record<string, unknown>): ModerationResult {
     if (!/^https:\/\//i.test(raw.trim()))
       return reject(field, "not-https", `${label} must start with https://.`);
     if (!host || !matches(host, ALLOWED_HOSTS))
-      return reject(field, "domain", `${label} must point to YouTube, Instagram, X or TikTok. Other sites aren't allowed.`);
+      return reject(field, "domain", `${label} must point to YouTube, Twitch, TikTok, Instagram or X. Other sites aren't allowed.`);
   }
   return { ok: true };
 }

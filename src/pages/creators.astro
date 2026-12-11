@@ -22,7 +22,7 @@ if (!cfg.demo && cfg.db) {
 Astro.response.headers.set("Cache-Control", prelaunch ? "public, max-age=15" : "public, max-age=300");
 
 const gets = [
-  ["📣", "Your page on the homepage", "Your name, @handle and a big button to your YouTube, Instagram, X or TikTok, front and centre for everyone watching the clock."],
+  ["📣", "Your page on the homepage", "Your name, @handle and a big button to your YouTube, Twitch, TikTok, Instagram or X, front and centre for everyone watching the clock."],
   ["▶️", "Your video, playing on the homepage", "Add a YouTube link and it sits right under your name in the spotlight. Promote your newest upload."],
   ["💬", "Your message", "A line of your own: a call to action, a launch, a joke. You choose."],
   ["🔗", "A profile page that stays forever", "Every save gets its own page at dontletitdie.online/savior/… with your link, video and stats. Share it anywhere, it never expires."],
@@ -40,14 +40,14 @@ const steps = [
 const faq = [
   ["How long does my spotlight last?", "Until the next person saves. That could be seconds or the full hour; nobody knows. Your profile page stays up for good either way."],
   ["How many people will see it?", "We can't promise a number: it depends on who's watching at that moment. The busiest times are when the clock is close to zero and everyone piles in to save it."],
-  ["What can I promote?", "Your own channel or profile on YouTube, Instagram, X or TikTok. Content has to follow the Terms: nothing hateful, sexual, illegal or misleading, or we remove it."],
+  ["What can I promote?", "Your own channel or profile on YouTube, Twitch, TikTok, Instagram or X. Content has to follow the Terms: nothing hateful, sexual, illegal or misleading, or we remove it."],
   ["Is it worth $10 instead of $2?", "The Mega Savior gets a gold crown, an animated gold frame and a gold line in the live battle log, so it stands out much more while it's up."],
 ];
 ---
 
 <BaseLayout
   title="Promote your page for $2 — dontletitdie.online for creators"
-  description="Put your YouTube, Instagram, X or TikTok on the homepage of the internet's 60-minute clock for $2. Your link, your video, your message, and a profile page that stays forever."
+  description="Put your YouTube, Twitch, TikTok, Instagram or X on the homepage of the internet's 60-minute clock for $2. Your link, your video, your message, and a profile page that stays forever."
   path="/creators"
 >
   <Backdrop />

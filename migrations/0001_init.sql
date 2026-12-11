@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS saviors (
   id               TEXT    PRIMARY KEY,
   name             TEXT    NOT NULL,
   handle           TEXT    NOT NULL,
-  platform         TEXT    NOT NULL CHECK (platform IN ('youtube', 'instagram', 'x', 'tiktok')),
+  platform         TEXT    NOT NULL CHECK (platform IN ('youtube', 'instagram', 'x', 'tiktok', 'twitch')),
   profile_url      TEXT    NOT NULL CHECK (profile_url LIKE 'https://%'),
   youtube_video_id TEXT,
   message          TEXT    NOT NULL DEFAULT '',

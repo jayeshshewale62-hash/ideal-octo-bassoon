@@ -1,4 +1,4 @@
-export type Platform = "youtube" | "instagram" | "x" | "tiktok";
+export type Platform = "youtube" | "instagram" | "x" | "tiktok" | "twitch";
 export type EventType = "save" | "mega_save" | "sabotage";
 export type ClockStatus = "safe" | "warning" | "critical" | "locked";
 export type CheckoutKind = "save" | "mega" | "sabotage";

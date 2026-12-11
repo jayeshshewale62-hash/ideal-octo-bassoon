@@ -60,6 +60,7 @@ npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0002
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0003_contact.sql
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0004_waitlist.sql
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0005_moderation.sql
+npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0006_twitch.sql
 ```
 
 `0001` creates `site_state` (singleton `id = 1`), `saviors` and `battle_events` (`payment_id UNIQUE`) and is
@@ -236,7 +237,7 @@ Save modal ─► POST /api/checkout ─► strict validation + URL allowlist �
 
 ### URL safety
 
-Profile links must be `https://` on `youtube.com`, `youtu.be`, `instagram.com`, `x.com`, `twitter.com` or
+Profile links must be `https://` on `youtube.com`, `youtu.be`, `twitch.tv`, `instagram.com`, `x.com`, `twitter.com` or
 `tiktok.com`, and must match the chosen platform. Credentials, ports, fragments and tracking params are stripped;
 only YouTube's `v` is kept. `/go/[id]` atomically increments `clicks` (D1 `RETURNING`) and 302s to the
 re-validated URL. Creator links carry `rel="noopener noreferrer ugc"`.
@@ -260,7 +261,7 @@ Public policy: `/moderation` (linked from the footer, `/rules` and both checkout
 
 **Before checkout** (`src/lib/moderation.ts`, called by `/api/checkout` before any Dodo session):
 the buyer must tick "I agree to the Listing Moderation Policy" (`agreePolicy: true`); links must be `https://` on
-youtube.com, youtu.be, instagram.com, x.com, twitter.com or tiktok.com, never a shortener or link-in-bio page; and the
+youtube.com, youtu.be, twitch.tv, tiktok.com, instagram.com, x.com or twitter.com, never a shortener or link-in-bio page; and the
 name, handle and message/taunt are checked for embedded links or emails and a prohibited-terms filter (adult,
 gambling, scams, hate, fake engagement). Failures return `400` with the reason and nothing is charged.
 
@@ -289,6 +290,7 @@ migrations/0002_pause.sql       launch pause column
 migrations/0003_contact.sql     contact form messages
 migrations/0004_waitlist.sql    launch list
 migrations/0005_moderation.sql  community reports
+migrations/0006_twitch.sql      adds Twitch to the allowed platforms
 src/pages/contact.astro         contact form (no JavaScript needed)
 scripts/messages.mjs            read contact form messages
 scripts/waitlist.mjs            launch list: count, export, clear
