@@ -5,6 +5,7 @@ import { LIMITS, validateCheckout, type SaveInput } from "@/lib/validate";
 import { parseVideoUrl, toRef, VIDEO_LABEL, videoUrlHint } from "@/lib/video";
 import Modal from "./Modal";
 import PolicyAgree from "./PolicyAgree";
+import { enablePush, pushPublicKey, pushSupport, readStored } from "@/lib/push-client";
 import { PLATFORM_META } from "./platform";
 import PlatformPicker from "./PlatformPicker";
 import { SaviorCard } from "./SaviorSpotlight";
@@ -28,6 +29,9 @@ export default function SaveModal({
   const [handle, setHandle] = useState("");
   const [message, setMessage] = useState("");
   const [agree, setAgree] = useState(false);
+  // "Tell me if someone takes my spot": shown only where web push works and the server has it on.
+  const [pushKey, setPushKey] = useState<string | null>(null);
+  const [notifyMe, setNotifyMe] = useState(false);
   const [profileUrl, setProfileUrl] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
   const [error, setError] = useState<{ msg: string; field?: string } | null>(null);
@@ -40,6 +44,14 @@ export default function SaveModal({
       setBusy(false);
     }
   }, [open, initialTier]);
+
+  useEffect(() => {
+    if (!open || pushSupport() !== "ok") return;
+    pushPublicKey().then((k) => {
+      setPushKey(k);
+      if (k && readStored() && Notification.permission === "granted") setNotifyMe(true);
+    });
+  }, [open]);
 
   const video = useMemo(() => parseVideoUrl(videoUrl), [videoUrl]);
 
@@ -77,11 +89,14 @@ export default function SaveModal({
       return;
     }
     setBusy(true);
+    // Never blocks checkout: if the prompt is refused, the save goes ahead without alerts.
+    let pushId: string | undefined;
+    if (notifyMe && pushKey) pushId = await enablePush(pushKey, false).catch(() => undefined);
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: tier, name, handle, platform, message, profileUrl, videoUrl, agreePolicy: agree }),
+        body: JSON.stringify({ kind: tier, name, handle, platform, message, profileUrl, videoUrl, agreePolicy: agree, pushId }),
       });
       const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string; field?: string };
       if (!res.ok || !json.url) {
@@ -218,6 +233,20 @@ export default function SaveModal({
               <span className="mt-1 block text-[11px] text-slate-500">Plays right under your card: a Short, TikTok, Reel, X post or Twitch clip.</span>
             )}
           </label>
+
+          {pushKey && !demo && (
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[13px] text-slate-300">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4 shrink-0 accent-amber-400"
+                checked={notifyMe}
+                onChange={(e) => setNotifyMe(e.target.checked)}
+              />
+              <span>
+                🔔 <span className="font-semibold text-white">Notify me</span> if someone takes my spot or sabotages my clock
+              </span>
+            </label>
+          )}
 
           <PolicyAgree checked={agree} onChange={setAgree} invalid={error?.field === "agreePolicy"} />
 

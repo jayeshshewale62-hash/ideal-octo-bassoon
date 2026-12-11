@@ -1,5 +1,6 @@
 import { BookOpen, FlaskConical, Volume2, VolumeX } from "lucide-react";
 import type { ClockStatus } from "@/lib/types";
+import { PushBell } from "./PushToggle";
 
 const STATUS: Record<ClockStatus, { label: string; cls: string; dot: string }> = {
   safe: { label: "SAFE", cls: "border-emerald-400/40 bg-emerald-500/10 text-emerald-300", dot: "bg-emerald-400" },
@@ -85,6 +86,7 @@ export default function Header({
               <span className="hidden min-[440px]:inline">Test</span> 00:12
             </button>
           )}
+          {status !== "locked" && <PushBell />}
           <button
             onClick={onToggleSound}
             aria-pressed={soundOn}
@@ -99,7 +101,7 @@ export default function Header({
           </button>
           <a
             href="/rules"
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 text-xs font-semibold text-slate-300 transition hover:bg-white/10"
+            className="hidden h-8 items-center min-[440px]:inline-flex gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 text-xs font-semibold text-slate-300 transition hover:bg-white/10"
           >
             <BookOpen className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Rules</span>

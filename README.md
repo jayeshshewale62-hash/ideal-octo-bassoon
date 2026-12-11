@@ -61,6 +61,7 @@ npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0003
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0004_waitlist.sql
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0005_moderation.sql
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0006_twitch.sql
+npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0007_push.sql
 ```
 
 `0001` creates `site_state` (singleton `id = 1`), `saviors` and `battle_events` (`payment_id UNIQUE`) and is
@@ -112,6 +113,48 @@ npm run waitlist -- --clear       # delete them all, once the launch email has g
 To send the launch email, verify `dontletitdie.online` in Resend (the shared test sender only reaches your own
 address), import `waitlist.csv` under Audiences, and send a Broadcast. The privacy policy (`/privacy`) promises one
 email and deletion afterwards.
+
+### Web push notifications
+
+Visitors can turn on browser notifications with the bell in the header, or with "Or get a browser notification when it
+starts" under the launch-list form. They get:
+
+| Alert | When | Sent once |
+| --- | --- | --- |
+| ⏱️ The clock is live! | the first minute after `npm run clock:start` | ever |
+| 💣 Under 5 minutes left | the clock drops below 5:00 | per savior's reign |
+| 🚨 Under 2 minutes left | the clock drops below 2:00 | per savior's reign |
+| ☠️ It died | the clock hits zero | ever |
+
+A buyer who ticks **"Notify me if someone takes my spot"** in the save modal also gets personal alerts when they're
+dethroned (`👑 @x took your spot`) or sabotaged while they hold the spotlight. Those go straight from the payment webhook.
+
+How it works: `public/sw.js` shows the notifications. `src/lib/webpush.ts` encrypts each message (RFC 8291) and signs a
+VAPID token (RFC 8292) with Web Crypto, so no Node packages are needed. Subscriptions live in `push_subscriptions`
+(only Google, Mozilla, Apple and Microsoft push endpoints are accepted). Pages has no cron, so a 10-line Worker in
+`workers/push-cron/` calls `POST /api/push/tick` every minute with a shared secret. Each call queues any alert that is
+due and sends one batch of 25; the Worker calls again while there's more. Dead subscriptions (404/410) are removed
+automatically. On iPhone and iPad, web push only works after the visitor adds the site to the Home Screen; the bell
+explains that.
+
+Setup, once:
+
+```bash
+npm run push:keys      # prints VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and PUSH_CRON_SECRET
+```
+
+1. Add all three to the Pages project as secrets (optional: `VAPID_SUBJECT`, default
+   `mailto:support@dontletitdie.online`). Never change the VAPID keys later: every existing subscriber would be lost.
+2. Apply `migrations/0007_push.sql`.
+3. Deploy the cron Worker and give it the same `PUSH_CRON_SECRET`:
+   ```bash
+   npm run push:cron:deploy
+   npx wrangler secret put PUSH_CRON_SECRET --config workers/push-cron/wrangler.toml
+   ```
+
+Until the keys are set, the bell and checkbox stay hidden. Check on it with
+`curl -X POST -H "Authorization: Bearer $PUSH_CRON_SECRET" https://dontletitdie.online/api/push/tick`
+(returns the subscriber count and anything sent).
 
 ### Live link previews
 
@@ -294,6 +337,14 @@ migrations/0003_contact.sql     contact form messages
 migrations/0004_waitlist.sql    launch list
 migrations/0005_moderation.sql  community reports
 migrations/0006_twitch.sql      adds Twitch to the allowed platforms and the video_ref column
+migrations/0007_push.sql        web push subscriptions, spotlight owners, alert queue
+public/sw.js                    service worker: shows push notifications
+src/lib/webpush.ts              Web Push encryption + VAPID signing (Web Crypto)
+src/lib/push.ts                 subscriptions, clock alerts, batched sending
+src/lib/push-client.ts          browser side: permission, subscribe, unsubscribe
+src/pages/api/push/             config, subscribe, unsubscribe, tick
+workers/push-cron/              Worker that calls /api/push/tick every minute
+scripts/push-keys.mjs           generates the VAPID keys and cron secret
 src/pages/contact.astro         contact form (no JavaScript needed)
 scripts/messages.mjs            read contact form messages
 scripts/waitlist.mjs            launch list: count, export, clear
@@ -331,6 +382,8 @@ src/components/                 Experience (orchestrator), CountdownStage, Savio
 | `npm run db:migrate:remote` | apply the migration to production D1                 |
 | `npm run deploy`            | build + `wrangler pages deploy`                      |
 | `npm run clock:hold`/`start`/`pause`/`status` | control the production clock (see above) |
+| `npm run push:keys`         | generate web push keys and the cron secret           |
+| `npm run push:cron:deploy`  | deploy the every-minute push cron Worker             |
 
 To test live mode locally: copy `.dev.vars.example` to `.dev.vars`, fill in test-mode Dodo values, run
 `npm run db:migrate:local`, then `npm run build && npm run preview`.

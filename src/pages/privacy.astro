@@ -7,7 +7,7 @@ import LegalPage from "@/components/LegalPage.astro";
   heading="Privacy Policy"
   description="What dontletitdie.online collects, why, who processes it, and how to have it deleted."
   path="/privacy"
-  updated="December 10, 2026"
+  updated="December 11, 2026"
 >
   <p>
     This policy explains what information dontletitdie.online collects and what we do with it. We keep it to what the site
@@ -19,6 +19,12 @@ import LegalPage from "@/components/LegalPage.astro";
     <li>
       <strong>Launch list.</strong> If you ask to be notified when the clock starts, we store your email address and the date
       you signed up. We use it to send you one email when the clock starts, and nothing else.
+    </li>
+    <li>
+      <strong>Browser notifications.</strong> If you turn on alerts, your browser gives us a push address and encryption keys
+      for its push service (Google, Mozilla, Apple or Microsoft, depending on your browser). We store them with the alerts you
+      chose, and, if you ticked "Notify me" at checkout, which spotlight is yours. We use them only to send the clock alerts and
+      spotlight alerts you asked for. Messages are encrypted so the push service can't read them.
     </li>
     <li>
       <strong>Contact form.</strong> Your name, email address, topic, optional payment ID and message, so we can answer you.
@@ -38,7 +44,8 @@ import LegalPage from "@/components/LegalPage.astro";
     </li>
     <li>
       <strong>Your browser.</strong> We save a few settings in your browser's local storage, such as whether sound is on and
-      whether you already joined the launch list. They never leave your device.
+      whether you already joined the launch list or turned on alerts. Turning on alerts also installs a small service worker
+      whose only job is to show those notifications. They never leave your device.
     </li>
   </ul>
 
@@ -54,14 +61,16 @@ import LegalPage from "@/components/LegalPage.astro";
   <p>
     Launch-list addresses are deleted after the launch email has been sent, or sooner if you ask. Contact messages are kept
     as long as needed to deal with your request. Purchase records are kept as long as the law requires for tax and
-    accounting.
+    accounting. Notification subscriptions are deleted when you turn alerts off, or as soon as your browser's push service
+    tells us the subscription has ended.
   </p>
 
   <h2>Your choices</h2>
   <p>
     You can ask to see, correct or delete your information at any time through the
     <a href="/contact?topic=other">contact form</a>. To leave the launch list, just ask there and we'll remove you. You can
-    also block or clear cookies in your browser settings.
+    also block or clear cookies in your browser settings. To stop notifications, tap the bell at the top of the home page,
+    or block notifications for this site in your browser.
   </p>
 
   <h2>Changes</h2>

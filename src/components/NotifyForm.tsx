@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Bell, Check, Copy, Loader2, PartyPopper } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { liveShareUrl } from "@/lib/og";
+import { PushLaunchButton } from "./PushToggle";
 
 const STORAGE_KEY = "dlid:waitlist";
 const SEGMENTS = 20;
@@ -226,6 +227,7 @@ export default function NotifyForm({
           )}
         </form>
       )}
+      <PushLaunchButton />
     </div>
   );
 }

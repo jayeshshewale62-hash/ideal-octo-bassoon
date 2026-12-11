@@ -21,6 +21,15 @@ interface Env {
   CONTACT_NOTIFY_FROM?: string;
   /** Optional API base override (tests only). */
   RESEND_API_BASE?: string;
+  /** Web push (optional; off until both keys are set). Generate with `npm run push:keys`. */
+  VAPID_PUBLIC_KEY?: string;
+  VAPID_PRIVATE_KEY?: string;
+  /** Contact for push services, e.g. "mailto:support@dontletitdie.online". */
+  VAPID_SUBJECT?: string;
+  /** Shared with the push cron Worker, which calls /api/push/tick every minute (24+ characters). */
+  PUSH_CRON_SECRET?: string;
+  /** Tests only: accept http://127.0.0.1 push endpoints. */
+  PUSH_ALLOW_LOCAL_ENDPOINTS?: string;
 }
 
 type Runtime = import("@astrojs/cloudflare").Runtime<Env>;

@@ -5,6 +5,8 @@ import { kindForProductId } from "@/lib/dodo";
 import { PRICES_CENTS, type CheckoutKind } from "@/lib/types";
 import { validateCheckout, type SabotageInput, type SaveInput } from "@/lib/validate";
 import { parseRef, videoPageUrl } from "@/lib/video";
+import { waitUntil } from "@/lib/http";
+import { isSubId, linkOwner, MESSAGES, notifyOwner, vapidFromEnv } from "@/lib/push";
 import { verifyStandardWebhook, WebhookVerificationError } from "@/lib/webhook";
 
 interface DodoWebhook {
@@ -74,11 +76,37 @@ export const POST: APIRoute = async ({ locals, request }) => {
 
   try {
     const input = parsed.data;
+    // Whoever holds the spotlight right now: told by push if this payment dethrones or sabotages them.
+    const before = await cfg
+      .db!.prepare("SELECT current_savior_id FROM site_state WHERE id = 1")
+      .first<{ current_savior_id: string | null }>();
     const result =
       input.kind === "sabotage"
         ? await applySabotagePayment(cfg.db!, input as SabotageInput, paymentId, PRICES_CENTS.sabotage)
         : await applySavePayment(cfg.db!, input as SaveInput, paymentId, PRICES_CENTS[input.kind]);
     if (result.status === "locked") console.warn("[webhook] payment after lock — refund manually:", paymentId);
+    const vapid = vapidFromEnv((locals.runtime?.env ?? {}) as Env);
+    if (result.status === "applied" && vapid) {
+      const db = cfg.db!;
+      const prev = before?.current_savior_id ?? null;
+      waitUntil(
+        locals,
+        (async () => {
+          if (input.kind === "sabotage") {
+            if (prev) {
+              const left = Math.max(10, (result.remainingSec ?? 0) - 300);
+              await notifyOwner(db, vapid, prev, MESSAGES.sabotaged(input.handle, left));
+            }
+            return;
+          }
+          if (result.saviorId && isSubId(meta.push_id)) await linkOwner(db, result.saviorId, meta.push_id);
+          if (prev && prev !== result.saviorId) {
+            const held = await db.prepare("SELECT held_seconds FROM saviors WHERE id = ?1").bind(prev).first<{ held_seconds: number }>();
+            await notifyOwner(db, vapid, prev, MESSAGES.dethroned(input.handle, held?.held_seconds ?? 0));
+          }
+        })().catch((err) => console.error("[webhook] push", err)),
+      );
+    }
     return json({ ok: true, ...result });
   } catch (err) {
     console.error("[webhook] apply failed", paymentId, err);

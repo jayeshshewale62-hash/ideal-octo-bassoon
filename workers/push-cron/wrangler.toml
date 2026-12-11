@@ -1,0 +1,12 @@
+name = "dontletitdie-push-cron"
+main = "index.js"
+compatibility_date = "2025-01-01"
+workers_dev = false
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+SITE_URL = "https://dontletitdie.online"
+
+# Secret (set once): npx wrangler secret put PUSH_CRON_SECRET --config workers/push-cron/wrangler.toml

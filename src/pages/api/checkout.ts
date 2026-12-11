@@ -64,6 +64,9 @@ export const POST: APIRoute = async ({ locals, request }) => {
     if (input.videoRef) metadata.video_ref = input.videoRef;
   }
 
+  // Links the spotlight to this browser's push subscription (dethroned / sabotaged alerts).
+  if (typeof body.pushId === "string" && /^[0-9a-f]{32}$/.test(body.pushId)) metadata.push_id = body.pushId;
+
   const ret =
     input.kind === "sabotage"
       ? `${cfg.appUrl}/?sabotaged=1&h=${encodeURIComponent(input.handle)}`
