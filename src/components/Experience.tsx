@@ -427,6 +427,7 @@ export default function Experience({
         dethroned_at_ms: null,
         held_seconds: 0,
         clicks: 0,
+        is_pioneer: true,
       };
       const ev: BattleEvent = {
         id: `demo-ev-${nextId()}`,

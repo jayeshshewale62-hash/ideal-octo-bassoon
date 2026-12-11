@@ -6,6 +6,7 @@ export const DEMO_START_MS = 4 * 60 * 1000 + 38 * 1000; // 04:38.0
 function savior(p: Partial<Savior> & Pick<Savior, "id" | "name" | "handle" | "platform" | "profile_url">): Savior {
   return {
     video_ref: null,
+    is_pioneer: true,
     message: "",
     is_mega: false,
     paid_cents: 200,

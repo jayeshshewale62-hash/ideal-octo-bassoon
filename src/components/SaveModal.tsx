@@ -70,6 +70,7 @@ export default function SaveModal({
     dethroned_at_ms: null,
     held_seconds: 0,
     clicks: 0,
+    is_pioneer: false,
   };
 
   async function submit(e: React.SyntheticEvent) {

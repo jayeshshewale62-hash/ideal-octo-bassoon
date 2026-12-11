@@ -4,6 +4,7 @@ import { memo, type ReactNode } from "react";
 import { statusFor, useClock } from "@/lib/clock-store";
 import { formatClock, formatCount } from "@/lib/format";
 import { CLOCK_DURATION_MS, REACTIONS, type ClockStatus, type Reaction } from "@/lib/types";
+import RewardBadge from "./RewardBadge";
 
 export interface Floater {
   id: number;
@@ -191,7 +192,7 @@ export default function CountdownStage({
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative isolate mx-auto flex w-full max-w-4xl flex-col items-center px-3 pb-4 pt-3 sm:px-6 sm:pt-8"
+      className="relative isolate z-20 mx-auto flex w-full max-w-4xl flex-col items-center px-3 pb-4 pt-3 sm:px-6 sm:pt-8"
     >
       {/* Floating crowd reactions */}
       <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
@@ -329,6 +330,8 @@ export default function CountdownStage({
           <span className="font-mono text-xs opacity-90">$10</span>
         </button>
       </div>
+
+      {!locked && <RewardBadge onSave={onSave} onMega={onMega} disabled={disabled} />}
 
       <div className="mt-5 sm:mt-8">
         <ReactionDock onReact={onReact} counts={reactions} />

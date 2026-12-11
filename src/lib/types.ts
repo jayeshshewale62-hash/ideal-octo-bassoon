@@ -38,6 +38,8 @@ export interface Savior {
   dethroned_at_ms: number | null;
   held_seconds: number;
   clicks: number;
+  /** One of the first 100 saviors ("Early Pioneer" badge, see lib/badges.ts). */
+  is_pioneer: boolean;
 }
 
 export interface BattleEvent {

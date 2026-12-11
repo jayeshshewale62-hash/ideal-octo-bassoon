@@ -1,11 +1,14 @@
 ---
 import Backdrop from "@/components/Backdrop.astro";
 import { PlatformBadge } from "@/components/platform";
+import SaviorBadges from "@/components/SaviorBadges";
 import { Avatar } from "@/components/SaviorSpotlight";
 import SiteFooter from "@/components/SiteFooter.astro";
 import SiteHeader from "@/components/SiteHeader.astro";
 import VideoEmbed from "@/components/VideoEmbed";
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import { BADGE_ORDER, earnedBadges } from "@/lib/badges";
+import { shareCardLines, shareTweetText } from "@/lib/share-card";
 import { getConfig } from "@/lib/config";
 import { getSavior } from "@/lib/db";
 import { buildDemoSnapshot, demoSavior } from "@/lib/demo";
@@ -18,12 +21,12 @@ const cfg = getConfig(Astro.locals);
 const id = String(Astro.params.id ?? "").slice(0, 64);
 const now = Date.now();
 
-let data: { savior: Savior; isCurrent: boolean; expiresAtMs: number; locked: boolean } | null = null;
+let data: { savior: Savior; isCurrent: boolean; expiresAtMs: number; locked: boolean; saviorNumber: number | null } | null = null;
 if (cfg.demo) {
   const s = demoSavior(id);
   if (s) {
     const snap = buildDemoSnapshot(now);
-    data = { savior: s, isCurrent: s.id === snap.currentSavior?.id, expiresAtMs: snap.siteState.expires_at_ms, locked: false };
+    data = { savior: s, isCurrent: s.id === snap.currentSavior?.id, expiresAtMs: snap.siteState.expires_at_ms, locked: false, saviorNumber: null };
   }
 } else if (/^[A-Za-z0-9-]{1,64}$/.test(id)) {
   data = await getSavior(cfg.db!, id);
@@ -52,8 +55,11 @@ const description = s
   ? `${s.name} (@${s.handle}) on ${PLATFORM_LABEL[s.platform]} saved the internet's 60-minute clock with ${formatMMSS(s.saved_with_sec)} left and held the spotlight for ${formatDuration(heldSec)}${s.message ? `: “${s.message}”` : "."}`
   : "This savior profile doesn't exist or was removed.";
 const shareUrl = s ? `${cfg.appUrl}/savior/${s.id}` : cfg.appUrl;
+const earned = s ? earnedBadges(s, heldSec) : [];
+const gold = !!s && (s.is_mega || finalSavior);
+const cardLines = s ? shareCardLines(s, { heldSec, holding, gold, earned }) : [];
 const tweet = s
-  ? `https://x.com/intent/post?text=${encodeURIComponent(`I saved the internet's 60-minute clock 💣 @${s.handle} on dontletitdie.online`)}&url=${encodeURIComponent(shareUrl)}`
+  ? "https://x.com/intent/post?text=" + encodeURIComponent(shareTweetText(s, { heldSec, holding })) + "&url=" + encodeURIComponent(shareUrl)
   : "";
 ---
 
@@ -116,10 +122,17 @@ const tweet = s
                 <dd class="mt-1 font-mono text-xl font-extrabold tabular-nums text-white">{formatCount(s.clicks)}</dd>
               </div>
               <div class="rounded-2xl border border-white/10 bg-black/30 p-3.5">
-                <dt class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Badge</dt>
-                <dd class={`mt-1 font-mono text-xl font-extrabold ${s.is_mega ? "gold-text" : "text-emerald-300"}`}>{s.is_mega ? "MEGA" : "SAVIOR"}</dd>
+                <dt class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">Badges</dt>
+                <dd class={`mt-1 font-mono text-xl font-extrabold tabular-nums ${s.is_mega ? "gold-text" : "text-emerald-300"}`}>{earned.length}/{BADGE_ORDER.length}</dd>
               </div>
             </dl>
+
+            <section class="mt-6" aria-labelledby="badges-title">
+              <h2 id="badges-title" class="font-mono text-[10px] uppercase tracking-[0.22em] text-slate-500">
+                Badges{data!.saviorNumber ? ` · Savior #${data!.saviorNumber}` : ""}
+              </h2>
+              <SaviorBadges earned={earned} size="md" showLocked className="mt-2.5" />
+            </section>
 
             <p class="mt-4 text-xs text-slate-500">
               Claimed the clock on <time datetime={claimedDate!.toISOString()}>{claimedDate!.toUTCString().replace(" GMT", " UTC")}</time>
@@ -132,7 +145,47 @@ const tweet = s
               </section>
             )}
 
-            <div class="mt-7 grid gap-2.5 sm:grid-cols-3">
+            <section class="mt-7 rounded-2xl border border-white/10 bg-black/40 p-4 sm:p-5" aria-labelledby="share-title">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <h2 id="share-title" class="font-display text-lg font-bold tracking-tightest text-white">Share your savior card</h2>
+                <span class="text-[11px] text-slate-500">Ready for YouTube Community, X or Discord</span>
+              </div>
+              <div
+                id="share-card"
+                class={`mt-3 rounded-xl border p-3.5 font-mono text-[13px] leading-relaxed text-slate-200 ${s.is_mega || finalSavior ? "border-amber-300/30 bg-amber-400/[0.05]" : "border-emerald-400/25 bg-emerald-500/[0.04]"}`}
+                data-url={shareUrl}
+                data-title={`${s.name} on dontletitdie.online`}
+              >
+                {
+                  cardLines.map((line, i) =>
+                    i === 1 && holding ? (
+                      <p>⏱️ Holding the spotlight for <span data-hold={s.claimed_at_ms}>{formatDuration(heldSec)}</span></p>
+                    ) : (
+                      <p>{line}</p>
+                    ),
+                  )
+                }
+                <p class="text-emerald-300">👉 {shareUrl}</p>
+              </div>
+              <div class="mt-3 grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  data-share-card
+                  class="arcade arcade-emerald h-11 rounded-xl text-sm normal-case tracking-normal"
+                >
+                  Share card
+                </button>
+                <button
+                  type="button"
+                  data-copy-card
+                  class="inline-flex h-11 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-sm font-semibold text-white hover:bg-white/[0.12]"
+                >
+                  Copy card
+                </button>
+              </div>
+            </section>
+
+            <div class="mt-4 grid gap-2.5 sm:grid-cols-3">
               <a
                 href={`/go/${s.id}`}
                 target="_blank"
@@ -168,11 +221,45 @@ const tweet = s
 
   <script>
     import { formatDuration } from "@/lib/format";
-    const el = document.querySelector<HTMLElement>("[data-hold]");
-    if (el) {
-      const claimed = Number(el.dataset.hold);
-      setInterval(() => (el.textContent = formatDuration((Date.now() - claimed) / 1000)), 1000);
+    const holds = document.querySelectorAll<HTMLElement>("[data-hold]");
+    if (holds.length) {
+      const tick = () => holds.forEach((el) => (el.textContent = formatDuration((Date.now() - Number(el.dataset.hold)) / 1000)));
+      setInterval(tick, 1000);
     }
+
+    // Share card: the native share sheet where there is one (phones), otherwise copy to the clipboard.
+    const card = document.getElementById("share-card");
+    const cardText = () =>
+      Array.from(card?.querySelectorAll("p") ?? [], (p) => (p.textContent ?? "").replace(/\s+/g, " ").trim()).join("\n");
+    const flash = (b: HTMLButtonElement, msg: string) => {
+      const t = b.textContent;
+      b.textContent = msg;
+      setTimeout(() => (b.textContent = t), 1800);
+    };
+    const copyCard = async (b: HTMLButtonElement) => {
+      try {
+        await navigator.clipboard.writeText(cardText());
+        flash(b, "Card copied!");
+      } catch {
+        flash(b, "Couldn't copy");
+      }
+    };
+    document.querySelector<HTMLButtonElement>("[data-copy-card]")?.addEventListener("click", (e) => copyCard(e.currentTarget as HTMLButtonElement));
+    document.querySelector<HTMLButtonElement>("[data-share-card]")?.addEventListener("click", async (e) => {
+      const b = e.currentTarget as HTMLButtonElement;
+      const text = cardText();
+      const url = card?.dataset.url ?? location.href;
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        try {
+          // The URL is the card's last line; pass it separately so apps can preview it.
+          await navigator.share({ title: card?.dataset.title, text: text.split("\n").slice(0, -1).join("\n"), url });
+          return;
+        } catch (err) {
+          if ((err as Error)?.name === "AbortError") return;
+        }
+      }
+      await copyCard(b);
+    });
     document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((b) =>
       b.addEventListener("click", async () => {
         try {

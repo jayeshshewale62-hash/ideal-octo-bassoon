@@ -1,3 +1,4 @@
+import { PIONEER_LIMIT } from "./badges";
 import { CLOCK_DURATION_MS, PANIC_FLOOR_MS, REACTIONS, SABOTAGE_MS } from "./types";
 import type { BattleEvent, Platform, Savior, SiteState, Snapshot } from "./types";
 import type { SabotageInput, SaveInput } from "./validate";
@@ -47,6 +48,7 @@ export function toSavior(r: Row): Savior {
     dethroned_at_ms: numOrNull(r.dethroned_at_ms),
     held_seconds: num(r.held_seconds),
     clicks: num(r.clicks),
+    is_pioneer: num(r.is_pioneer) === 1,
   };
 }
 
@@ -64,8 +66,14 @@ function toEvent(r: Row): BattleEvent {
   };
 }
 
+/**
+ * is_pioneer: claimed no later than the 100th savior ever (hidden ones count: they still saved the
+ * clock). The subquery is uncorrelated, so SQLite runs it once per statement and it walks at most
+ * 100 rows of idx_saviors_claimed. Fewer than 100 saviors so far → everyone is a pioneer.
+ */
 const SAVIOR_COLS =
-  "id,name,handle,platform,profile_url,youtube_video_id,video_ref,message,is_mega,paid_cents,saved_with_sec,claimed_at_ms,dethroned_at_ms,held_seconds,clicks";
+  "id,name,handle,platform,profile_url,youtube_video_id,video_ref,message,is_mega,paid_cents,saved_with_sec,claimed_at_ms,dethroned_at_ms,held_seconds,clicks," +
+  `CASE WHEN saviors.claimed_at_ms <= COALESCE((SELECT p.claimed_at_ms FROM saviors p ORDER BY p.claimed_at_ms LIMIT 1 OFFSET ${PIONEER_LIMIT - 1}), 9e18) THEN 1 ELSE 0 END AS is_pioneer`;
 const EVENT_COLS =
   "id,event_type,actor_name,actor_handle,platform,message,amount_cents,remaining_sec_snapshot,created_at_ms";
 
@@ -308,16 +316,28 @@ export async function addReactions(db: D1Database, counts: Record<string, number
     .run();
 }
 
-export async function getSavior(db: D1Database, id: string): Promise<{ savior: Savior; isCurrent: boolean; expiresAtMs: number; locked: boolean } | null> {
-  const [s, st] = await db.batch<Row>([
+export async function getSavior(
+  db: D1Database,
+  id: string,
+): Promise<{ savior: Savior; isCurrent: boolean; expiresAtMs: number; locked: boolean; saviorNumber: number | null } | null> {
+  const [s, st, n] = await db.batch<Row>([
     db.prepare(`SELECT ${SAVIOR_COLS} FROM saviors WHERE id = ?1 AND is_hidden = 0`).bind(id),
     db.prepare("SELECT current_savior_id, expires_at_ms, is_locked FROM site_state WHERE id = 1"),
+    // "Savior #N", shown for pioneers. The LIMIT caps the count at 100 index entries for anyone.
+    db
+      .prepare(
+        `SELECT COUNT(*) + 1 AS n FROM
+           (SELECT 1 FROM saviors WHERE claimed_at_ms < (SELECT claimed_at_ms FROM saviors WHERE id = ?1) LIMIT ${PIONEER_LIMIT})`,
+      )
+      .bind(id),
   ]);
   const row = s.results[0];
   if (!row) return null;
   const state = st.results[0] ?? {};
+  const savior = toSavior(row);
   return {
-    savior: toSavior(row),
+    saviorNumber: savior.is_pioneer && n.results[0] ? num(n.results[0].n) : null,
+    savior,
     isCurrent: state.current_savior_id === id,
     expiresAtMs: num(state.expires_at_ms),
     locked: num(state.is_locked) === 1,

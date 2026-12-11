@@ -2,9 +2,18 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, Crown, Flag, MousePointerClick, Share2, Shield, Timer } from "lucide-react";
 import { useNowSec } from "@/lib/clock-store";
 import { formatCount, formatDuration, formatMMSS } from "@/lib/format";
+import { earnedBadges } from "@/lib/badges";
 import type { Savior } from "@/lib/types";
+import SaviorBadges from "./SaviorBadges";
 import { PLATFORM_META, PlatformBadge } from "./platform";
 import VideoEmbed from "./VideoEmbed";
+
+/** Badges on the live card: "Full Hour Survivor" unlocks the moment the hold reaches 60:00. */
+function LiveBadges({ savior, endAt }: { savior: Savior; endAt: number | null }) {
+  const nowSec = useNowSec();
+  const held = Math.max(0, ((endAt ?? nowSec * 1000) - savior.claimed_at_ms) / 1000);
+  return <SaviorBadges earned={earnedBadges(savior, held)} size="xs" className="mt-1.5" />;
+}
 
 function HoldTimer({ claimedAt, endAt }: { claimedAt: number; endAt: number | null }) {
   const nowSec = useNowSec();
@@ -89,6 +98,7 @@ export function SaviorCard({
             {savior.name || "Your Name"}
           </div>
           <div className="truncate font-mono text-sm font-extrabold text-slate-400">@{savior.handle || "handle"}</div>
+          {!preview && <LiveBadges savior={savior} endAt={locked ? endAt : null} />}
         </div>
       </div>
 
@@ -207,7 +217,7 @@ export default function SaviorSpotlight(props: {
 }) {
   const { savior } = props;
   return (
-    <section id="spotlight" aria-labelledby="spotlight-title" className="mx-auto w-full max-w-3xl px-3 sm:px-6">
+    <section id="spotlight" aria-labelledby="spotlight-title" className="mx-auto w-full max-w-3xl scroll-mt-20 px-3 sm:px-6">
       <SectionTitle id="spotlight-title" kicker="The spotlight" title={props.locked ? "Final Savior" : "Who owns the internet right now"} />
       <AnimatePresence mode="popLayout">
         {savior ? (

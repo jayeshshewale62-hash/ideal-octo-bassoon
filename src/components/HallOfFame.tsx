@@ -1,7 +1,8 @@
 import { motion } from "framer-motion";
-import { Flame, Trophy } from "lucide-react";
+import { ArrowUpRight, Flame, Trophy } from "lucide-react";
 import { useNowSec } from "@/lib/clock-store";
 import { formatDuration } from "@/lib/format";
+import { BADGES, earnedBadges } from "@/lib/badges";
 import type { Savior } from "@/lib/types";
 import { PlatformGlyph } from "./platform";
 import { Avatar, SectionTitle } from "./SaviorSpotlight";
@@ -106,7 +107,8 @@ export default function HallOfFame({
             >
               <a
                 href={s ? `/savior/${s.id}` : undefined}
-                className={`glass block w-full rounded-2xl border ${t.ring} p-2.5 text-center transition hover:-translate-y-0.5 sm:p-4`}
+                aria-label={s ? `#${t.rank} @${s.handle}, survived ${formatDuration(s.held_seconds)}. View savior profile` : undefined}
+                className={`glass group block w-full rounded-2xl border ${t.ring} p-2.5 text-center transition ${s ? "hover:-translate-y-0.5 hover:border-white/30" : ""} sm:p-4`}
               >
                 <div className="text-2xl sm:text-3xl">{t.medal}</div>
                 {s ? (
@@ -120,6 +122,16 @@ export default function HallOfFame({
                     </div>
                     <div className={`mt-1 font-mono text-sm font-extrabold tabular-nums sm:text-lg ${t.text}`}>
                       {formatDuration(s.held_seconds)}
+                    </div>
+                    <div className="mt-1 flex min-h-[16px] justify-center gap-0.5 text-[12px]" aria-hidden>
+                      {earnedBadges(s).map((b) => (
+                        <span key={b} title={BADGES[b].label}>
+                          {BADGES[b].emoji}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="mt-1.5 inline-flex items-center gap-0.5 text-[10px] font-semibold text-slate-400 transition group-hover:text-white sm:text-[11px]">
+                      View profile <ArrowUpRight className="h-3 w-3" />
                     </div>
                   </>
                 ) : (

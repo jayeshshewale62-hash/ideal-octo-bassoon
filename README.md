@@ -303,6 +303,19 @@ re-validated URL. Creator links carry `rel="noopener noreferrer ugc"`.
 
 ---
 
+## 🏅 Creator rewards
+
+- **Savior Reward pill** (`src/components/RewardBadge.tsx`) under the clock's buttons: tapping it scrolls to the
+  spotlight; the chevron (or hovering on desktop) lists what $2 and $10 get, with buttons that open the save modal.
+- **Status badges** (`src/lib/badges.ts`), all computed from existing columns, no migration:
+  🚀 Early Pioneer (first 100 saviors), ⚡ Clutch Save (saved with under 01:00 left), ⏳ Full Hour Survivor
+  (held the spotlight for 60:00), 👑 Mega Savior ($10 save). The pioneer flag comes from an uncorrelated subquery in
+  `SAVIOR_COLS` (the 100th savior's claim time), so it reads at most 100 index rows per query.
+  Badges show on the live spotlight card, the Hall of Fame podium and `/savior/[id]` (earned and still locked).
+- **Hall of Fame** entries link to each creator's `/savior/[id]` page.
+- **Share card** on `/savior/[id]`: hold time, clicks sent, save time and badges as text ready for YouTube Community,
+  X or Discord. "Share card" opens the phone's share sheet; on desktop it copies, as does "Copy card".
+
 ## 🧹 Moderation
 
 Public policy: `/moderation` (linked from the footer, `/rules` and both checkout windows).
