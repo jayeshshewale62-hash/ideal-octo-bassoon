@@ -54,6 +54,8 @@ export function toSavior(r: Row): Savior {
     clicks: num(r.clicks),
     is_pioneer: num(r.is_pioneer) === 1,
     season: num(r.season) || 1,
+    referred_visits: num(r.referred_visits),
+    referred_saves: num(r.referred_saves),
   };
 }
 
@@ -77,7 +79,7 @@ function toEvent(r: Row): BattleEvent {
  * 100 rows of idx_saviors_claimed. Fewer than 100 saviors so far → everyone is a pioneer.
  */
 const SAVIOR_COLS =
-  "id,name,handle,platform,profile_url,youtube_video_id,video_ref,message,is_mega,paid_cents,saved_with_sec,claimed_at_ms,dethroned_at_ms,held_seconds,clicks,season," +
+  "id,name,handle,platform,profile_url,youtube_video_id,video_ref,message,is_mega,paid_cents,saved_with_sec,claimed_at_ms,dethroned_at_ms,held_seconds,clicks,season,referred_visits,referred_saves," +
   `CASE WHEN saviors.claimed_at_ms <= COALESCE((SELECT p.claimed_at_ms FROM saviors p ORDER BY p.claimed_at_ms LIMIT 1 OFFSET ${PIONEER_LIMIT - 1}), 9e18) THEN 1 ELSE 0 END AS is_pioneer`;
 const EVENT_COLS =
   "id,event_type,actor_name,actor_handle,platform,message,amount_cents,remaining_sec_snapshot,created_at_ms";

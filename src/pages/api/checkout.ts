@@ -8,6 +8,7 @@ import { formatDuration } from "@/lib/format";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
 import { moderateLinks, moderateText } from "@/lib/moderation";
 import { validateCheckout } from "@/lib/validate";
+import { VIA_RE } from "@/lib/referral";
 
 export const POST: APIRoute = async ({ locals, request }) => {
   const cfg = getConfig(locals);
@@ -93,6 +94,9 @@ export const POST: APIRoute = async ({ locals, request }) => {
   // payment was refunded (/api/payment-status) and de-duplicates the analytics purchase event.
   const ref = newCheckoutRef();
   metadata.ref = ref;
+
+  // The savior whose share link brought this buyer here (lib/referral.ts): credited on a save.
+  if (input.kind !== "sabotage" && typeof body.via === "string" && VIA_RE.test(body.via)) metadata.via = body.via;
 
   // Links the spotlight to this browser's push subscription (dethroned / sabotaged alerts).
   if (typeof body.pushId === "string" && /^[0-9a-f]{32}$/.test(body.pushId)) metadata.push_id = body.pushId;

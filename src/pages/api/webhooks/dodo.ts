@@ -10,6 +10,7 @@ import { isSubId, linkOwner, MESSAGES, notifyOwner, vapidFromEnv } from "@/lib/p
 import { markSabotageApplied } from "@/lib/cooldown";
 import { verifyStandardWebhook, WebhookVerificationError } from "@/lib/webhook";
 import { autoRefund, hasRefund, isCheckoutRef, recordRefundEvent, RetryableRefundError, type RefundReason } from "@/lib/refunds";
+import { VIA_RE } from "@/lib/referral";
 
 interface DodoWebhook {
   type?: string;
@@ -141,6 +142,21 @@ export const POST: APIRoute = async ({ locals, request }) => {
       waitUntil(
         locals,
         markSabotageApplied(cfg.db!, meta.cd_keys.split(",")).catch((err) => console.error("[webhook] cooldown", err)),
+      );
+    }
+    // A save made by someone a savior's share link brought in: credit the recruiter, never the
+    // buyer themselves (same handle). Applied once: a retried webhook comes back as "duplicate".
+    if (input.kind !== "sabotage" && result.status === "applied" && typeof meta.via === "string" && VIA_RE.test(meta.via)) {
+      waitUntil(
+        locals,
+        cfg
+          .db!.prepare(
+            "UPDATE saviors SET referred_saves = referred_saves + 1 WHERE id = ?1 AND id != ?2 AND lower(handle) != lower(?3)",
+          )
+          .bind(meta.via, result.saviorId ?? "", input.handle)
+          .run()
+          .then(() => undefined)
+          .catch((err) => console.error("[webhook] referral", err)),
       );
     }
     const vapid = vapidFromEnv((locals.runtime?.env ?? {}) as Env);

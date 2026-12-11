@@ -9,6 +9,7 @@ import VideoEmbed from "@/components/VideoEmbed";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { BADGE_ORDER, earnedBadges } from "@/lib/badges";
 import { shareCardLines, shareTweetText } from "@/lib/share-card";
+import { withVia } from "@/lib/referral";
 import { getConfig } from "@/lib/config";
 import { getSavior } from "@/lib/db";
 import { buildDemoSnapshot, demoSavior } from "@/lib/demo";
@@ -56,7 +57,8 @@ const title = s
 const description = s
   ? `${s.name} (@${s.handle}) on ${PLATFORM_LABEL[s.platform]} saved the internet's 60-minute clock with ${formatMMSS(s.saved_with_sec)} left and held the spotlight for ${formatDuration(heldSec)}${s.message ? `: “${s.message}”` : "."}`
   : "This savior profile doesn't exist or was removed.";
-const shareUrl = s ? `${cfg.appUrl}/savior/${s.id}` : cfg.appUrl;
+// Share links credit this savior (?via, see lib/referral.ts); the canonical URL stays clean.
+const shareUrl = s ? withVia(`${cfg.appUrl}/savior/${s.id}`, s.id) : cfg.appUrl;
 const earned = s ? earnedBadges(s, heldSec) : [];
 const gold = !!s && (s.is_mega || finalSavior);
 const cardLines = s ? shareCardLines(s, { heldSec, holding, gold, earned }) : [];
@@ -136,6 +138,23 @@ const tweet = s
               <SaviorBadges earned={earned} size="md" showLocked className="mt-2.5" />
             </section>
 
+            <p class="mt-4 rounded-xl border border-fuchsia-300/20 bg-fuchsia-400/[0.05] px-3.5 py-2.5 text-[13px] text-slate-300" data-referrals>
+              📣{" "}
+              {s.referred_visits > 0 || s.referred_saves > 0 ? (
+                <>
+                  Their share links brought in <b class="text-white">{formatCount(s.referred_visits)}</b>{" "}
+                  {s.referred_visits === 1 ? "visitor" : "visitors"}
+                  {s.referred_saves > 0 ? (
+                    <Fragment>
+                      {" "}and <b class="text-fuchsia-200">{formatCount(s.referred_saves)}</b>{` ${s.referred_saves === 1 ? "save" : "saves"}.`}
+                    </Fragment>
+                  ) : "."}
+                </>
+              ) : (
+                <>Share this page: if someone it brings in saves the clock, {s.name} earns the <b class="text-fuchsia-200">Recruiter</b> badge.</>
+              )}
+            </p>
+
             <p class="mt-4 text-xs text-slate-500">
               Claimed the clock on <time datetime={claimedDate!.toISOString()}>{claimedDate!.toUTCString().replace(" GMT", " UTC")}</time>
               · paid {formatUSD(s.paid_cents)}
@@ -197,7 +216,7 @@ const tweet = s
               >
                 Visit on {PLATFORM_LABEL[s.platform]} ↗
               </a>
-              <a href={tweet} target="_blank" rel="noopener noreferrer" class="inline-flex h-12 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-sm font-semibold text-white hover:bg-white/[0.12]">
+              <a href={tweet} data-share-x target="_blank" rel="noopener noreferrer" class="inline-flex h-12 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-sm font-semibold text-white hover:bg-white/[0.12]">
                 Share on X
               </a>
               <button
@@ -223,6 +242,7 @@ const tweet = s
 
   <script>
     import { formatDuration } from "@/lib/format";
+    import { trackShare } from "@/lib/share";
     const holds = document.querySelectorAll<HTMLElement>("[data-hold]");
     if (holds.length) {
       const tick = () => holds.forEach((el) => (el.textContent = formatDuration((Date.now() - Number(el.dataset.hold)) / 1000)));
@@ -241,6 +261,7 @@ const tweet = s
     const copyCard = async (b: HTMLButtonElement) => {
       try {
         await navigator.clipboard.writeText(cardText());
+        trackShare("copy", "savior");
         flash(b, "Card copied!");
       } catch {
         flash(b, "Couldn't copy");
@@ -255,6 +276,7 @@ const tweet = s
         try {
           // The URL is the card's last line; pass it separately so apps can preview it.
           await navigator.share({ title: card?.dataset.title, text: text.split("\n").slice(0, -1).join("\n"), url });
+          trackShare("native", "savior");
           return;
         } catch (err) {
           if ((err as Error)?.name === "AbortError") return;
@@ -262,6 +284,7 @@ const tweet = s
       }
       await copyCard(b);
     });
+    document.querySelector("[data-share-x]")?.addEventListener("click", () => trackShare("x", "savior"));
     document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((b) =>
       b.addEventListener("click", async () => {
         try {

@@ -110,5 +110,9 @@ const canonical = `${appUrl}${path === "/" ? "/" : path.replace(/\/+$/, "")}`;
       Skip to content
     </a>
     <slot />
+    <script>
+      import { captureVia } from "@/lib/referral";
+      captureVia();
+    </script>
   </body>
 </html>

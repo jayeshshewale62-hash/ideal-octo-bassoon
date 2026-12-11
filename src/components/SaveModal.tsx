@@ -11,6 +11,7 @@ import PlatformPicker from "./PlatformPicker";
 import { SaviorCard } from "./SaviorSpotlight";
 import { checkoutErrorReason, track, trackEcommerce } from "@/lib/track";
 import { openPayment, prefetchPay, type PayMode } from "@/lib/pay";
+import { currentVia } from "@/lib/referral";
 
 export default function SaveModal({
   open,
@@ -77,6 +78,8 @@ export default function SaveModal({
     held_seconds: 0,
     clicks: 0,
     is_pioneer: false,
+    referred_visits: 0,
+    referred_saves: 0,
     season: 1,
   };
 
@@ -105,7 +108,7 @@ export default function SaveModal({
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: tier, name, handle, platform, message, profileUrl, videoUrl, agreePolicy: agree, pushId }),
+        body: JSON.stringify({ kind: tier, name, handle, platform, message, profileUrl, videoUrl, agreePolicy: agree, pushId, via: currentVia() ?? undefined }),
       });
       const json = (await res.json().catch(() => ({}))) as { url?: string; mode?: PayMode; error?: string; field?: string };
       if (!res.ok || !json.url) {

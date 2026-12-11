@@ -62,6 +62,9 @@ export interface Savior {
   is_pioneer: boolean;
   /** The season this save was made in. */
   season: number;
+  /** Visitors this savior's share links (?via=) brought in, and how many of them saved the clock. */
+  referred_visits: number;
+  referred_saves: number;
 }
 
 export interface BattleEvent {

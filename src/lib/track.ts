@@ -11,6 +11,7 @@
  *   checkout_overlay_open        Dodo's checkout opened as an overlay on the page
  *   checkout_overlay_closed      the buyer closed the overlay without paying (abandoned)
  *   checkout_return_unconfirmed  back from Dodo, not confirmed within 30 s (abandoned or slow)
+ *   share             GA4's share event (method, content_type, item_id), from lib/share.ts
  *
  * transaction_id is the random checkout ref, never a payment or personal id. Nothing is sent
  * unless a GTM tag listens for these events.

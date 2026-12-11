@@ -467,6 +467,8 @@ export default function Experience({
         held_seconds: 0,
         clicks: 0,
         is_pioneer: true,
+        referred_visits: 0,
+        referred_saves: 0,
         season: 1,
       };
       const ev: BattleEvent = {
@@ -654,6 +656,7 @@ export default function Experience({
           onMega={() => setSaveModal({ open: true, tier: "mega" })}
           onSabotage={() => setSabotageOpen(true)}
           onReact={onReact}
+          appUrl={appUrl}
         />
 
         <div className="mt-10 space-y-12 sm:mt-14 sm:space-y-16">

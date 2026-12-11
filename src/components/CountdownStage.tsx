@@ -1,11 +1,13 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Crown, Hourglass, Lock, RotateCcw, Skull } from "lucide-react";
+import { Crown, Hourglass, Lock, Megaphone, RotateCcw, Share2, Skull } from "lucide-react";
 import { memo, useEffect, useState, type ReactNode } from "react";
 import { statusFor, useClock, useClockStore } from "@/lib/clock-store";
 import { formatClock, formatCount } from "@/lib/format";
 import { CLOCK_DURATION_MS, REACTIONS, type ClockStatus, type Reaction } from "@/lib/types";
 import { formatWait, useSabotageCooldown } from "@/lib/sabotage-cooldown";
+import { liveShareUrl } from "@/lib/og";
 import RewardBadge from "./RewardBadge";
+import ShareMenu from "./ShareMenu";
 
 export interface Floater {
   id: number;
@@ -143,6 +145,15 @@ function MobileStatus({ status, paused, awaiting }: { status: ClockStatus; pause
   );
 }
 
+/** What a visitor's "Share the clock" post says, by what the clock is doing right now. */
+function shareText(o: { status: ClockStatus; paused: boolean; awaiting: boolean; season: number }): string {
+  if (o.paused) return "The internet's 60-minute clock starts soon. One clock, the whole internet, don't let it die 💣";
+  if (o.status === "locked") return `☠️ Season ${o.season} of the internet's 60-minute clock just died. Season ${o.season + 1} opens soon: who saves it first?`;
+  if (o.awaiting) return `Season ${o.season} of the internet's 60-minute clock is open. Whoever saves it first takes the spotlight 💣`;
+  if (o.status === "critical") return "🚨 The internet's 60-minute clock has under a minute left! Somebody save it before it dies 💣";
+  return "The internet's 60-minute clock is ticking. $2 resets it to 60:00 and puts you in the spotlight. Don't let it die 💣";
+}
+
 function ReactionDock({
   onReact,
   counts,
@@ -232,6 +243,7 @@ export default function CountdownStage({
   onMega,
   onSabotage,
   onReact,
+  appUrl,
 }: {
   status: ClockStatus;
   paused?: boolean;
@@ -255,9 +267,13 @@ export default function CountdownStage({
   onMega: () => void;
   onSabotage: () => void;
   onReact: (e: Reaction) => void;
+  /** Site URL for share links. */
+  appUrl: string;
 }) {
   const locked = status === "locked";
   const disabled = locked || paused;
+  const rally = status === "critical" && !paused && !awaiting;
+  const text = shareText({ status, paused, awaiting, season });
   return (
     <section
       aria-labelledby="hero-title"
@@ -383,6 +399,28 @@ export default function CountdownStage({
 
       {paused && pausedExtra}
 
+      {/* Near death: the cheapest way to help is to get someone else to save it. */}
+      <AnimatePresence>
+        {rally && (
+          <motion.div
+            initial={{ opacity: 0, y: 6, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            className="mt-4 flex justify-center sm:mt-5"
+          >
+            <ShareMenu
+              text={text}
+              url={liveShareUrl(appUrl)}
+              title="The clock is dying"
+              contentType="rally"
+              className="inline-flex h-11 animate-pulse items-center gap-2 rounded-full border border-red-400/70 bg-red-500/20 px-4 text-sm font-bold text-red-100 shadow-[0_0_28px_rgba(239,68,68,.45)] transition hover:bg-red-500/30"
+            >
+              <Megaphone className="h-4 w-4" strokeWidth={2.6} /> Under a minute! Rally your followers
+            </ShareMenu>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Tactile arcade actions */}
       <div className="mt-5 grid w-full max-w-2xl grid-cols-2 gap-x-3 gap-y-4 sm:mt-8 sm:grid-cols-[1fr_1.35fr_1fr] sm:gap-4">
         <button
@@ -409,8 +447,17 @@ export default function CountdownStage({
 
       {!locked && <RewardBadge onSave={onSave} onMega={onMega} disabled={disabled} />}
 
-      <div className="mt-5 sm:mt-8">
+      <div className="mt-5 flex flex-col items-center gap-3 sm:mt-8">
         <ReactionDock onReact={onReact} counts={reactions} />
+        <ShareMenu
+          text={text}
+          url={liveShareUrl(appUrl)}
+          title="Don't let it die"
+          contentType="clock"
+          className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 text-sm font-semibold text-slate-200 transition hover:bg-white/[0.09] hover:text-white"
+        >
+          <Share2 className="h-4 w-4" /> Share the clock
+        </ShareMenu>
       </div>
     </section>
   );

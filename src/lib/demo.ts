@@ -7,6 +7,8 @@ function savior(p: Partial<Savior> & Pick<Savior, "id" | "name" | "handle" | "pl
   return {
     video_ref: null,
     is_pioneer: true,
+    referred_visits: 0,
+    referred_saves: 0,
     season: 1,
     message: "",
     is_mega: false,

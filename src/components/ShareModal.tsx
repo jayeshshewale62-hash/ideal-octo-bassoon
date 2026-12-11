@@ -1,8 +1,11 @@
-import { ArrowUpRight, Check, Copy, Download, Loader2, RotateCcw } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Download, Loader2, RotateCcw, Share2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatMMSS } from "@/lib/format";
 import { liveShareUrl } from "@/lib/og";
+import { markOwnSavior, withVia } from "@/lib/referral";
+import { trackShare } from "@/lib/share";
 import Modal from "./Modal";
+import ShareMenu from "./ShareMenu";
 
 export interface ShareData {
   kind: "save" | "mega" | "sabotage";
@@ -181,6 +184,8 @@ export default function ShareModal({
     if (canvasRef.current) draw(canvasRef.current, data, site, logo);
   }, [data, site]);
 
+  useEffect(() => markOwnSavior(data?.saviorId), [data?.saviorId]);
+
   useEffect(() => {
     if (!open) return;
     const id = requestAnimationFrame(() => void render());
@@ -222,12 +227,16 @@ export default function ShareModal({
     );
   }
   const t = data.remainingSec != null ? formatMMSS(data.remainingSec) : null;
-  const caption =
+  // A savior's links carry ?via=<their id>: anyone who comes in through them and saves the clock
+  // earns them the Recruiter badge.
+  const shareUrl = data.kind !== "sabotage" && data.saviorId ? withVia(`${site}/savior/${data.saviorId}`, data.saviorId) : liveShareUrl(site);
+  const shareText =
     data.kind === "sabotage"
-      ? `I just shaved 5:00 off the internet's doomsday clock 💀 tick tock. Somebody save it → ${liveShareUrl(site)} #dontletitdie`
+      ? "I just shaved 5:00 off the internet's doomsday clock 💀 tick tock. Somebody save it →"
       : `${t ? `SAVED AT ${t}! ` : ""}⚡ @${data.handle} owns ${site.replace(/^https?:\/\//, "")} right now${
           data.kind === "mega" ? " with the 👑 gold crown" : ""
-        }. 60 minutes. One clock. Don't let it die 💣 ${data.saviorId ? `${site}/savior/${data.saviorId}` : liveShareUrl(site)} #dontletitdie`;
+        }. 60 minutes. One clock. Don't let it die 💣`;
+  const caption = `${shareText} ${shareUrl} #dontletitdie`;
 
   async function download() {
     const c = canvasRef.current;
@@ -245,6 +254,7 @@ export default function ShareModal({
   async function copy() {
     try {
       await navigator.clipboard.writeText(caption);
+      trackShare("copy", "flex");
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {}
@@ -269,8 +279,26 @@ export default function ShareModal({
       <p className="mt-3 rounded-xl border border-white/10 bg-black/30 p-3 text-[13px] leading-relaxed text-slate-300">
         {caption}
       </p>
-      <div className="mt-4 grid grid-cols-2 gap-2.5">
-        <button onClick={download} className="arcade arcade-emerald h-12 text-sm normal-case tracking-normal">
+      <ShareMenu
+        text={`${shareText} #dontletitdie`}
+        url={shareUrl}
+        title={data.kind === "sabotage" ? "Chaos delivered" : "I saved the internet's clock"}
+        contentType="flex"
+        full
+        className="arcade arcade-emerald mt-4 h-12 w-full text-sm normal-case tracking-normal"
+      >
+        <Share2 className="h-4 w-4" /> Share it
+      </ShareMenu>
+      {data.kind !== "sabotage" && data.saviorId && (
+        <p className="mt-2 text-center text-[12px] text-slate-400">
+          📣 Your link is yours: if someone it brings in saves the clock, you earn the <b className="text-fuchsia-200">Recruiter</b> badge.
+        </p>
+      )}
+      <div className="mt-3 grid grid-cols-2 gap-2.5">
+        <button
+          onClick={download}
+          className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/[0.06] text-sm font-semibold text-white transition hover:bg-white/[0.12]"
+        >
           <Download className="h-4 w-4" /> Download PNG
         </button>
         <button

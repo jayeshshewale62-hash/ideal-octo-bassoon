@@ -371,21 +371,39 @@ The site pushes these events to `window.dataLayer` (GA4's recommended e-commerce
 | `purchase` | back from Dodo and the payment shows on the clock | `tier`, `ecommerce.transaction_id` (the checkout ref) |
 | `refund` | back from Dodo, payment was auto-refunded | `tier`, `ecommerce.transaction_id` |
 | `checkout_return_unconfirmed` | back from Dodo, not confirmed within 30 s | `tier` |
+| `share` | someone shared (see *Sharing & referrals*) | `method` (native, x, whatsapp, telegram, facebook, reddit, copy), `content_type` (clock, rally, flex, savior) |
 
 `tier` is `save`, `mega` or `sabotage`; `ecommerce.value` is the price in USD. Nothing personal is sent.
 
 **To see them in GA4**, in GTM:
 1. *Triggers → New → Custom Event*, event name
-   `view_item|checkout_submit|checkout_error|begin_checkout|checkout_overlay_open|checkout_overlay_closed|purchase|refund|checkout_return_unconfirmed`,
+   `view_item|checkout_submit|checkout_error|begin_checkout|checkout_overlay_open|checkout_overlay_closed|purchase|refund|checkout_return_unconfirmed|share`,
    tick **Use regex matching**.
-2. *Variables → New → Data Layer Variable* for `tier`, `reason` and `http_status`.
+2. *Variables → New → Data Layer Variable* for `tier`, `reason`, `http_status`, `method` and `content_type`.
 3. *Tags → New → Google Analytics: GA4 Event*, your measurement ID, event name `{{Event}}`, under
-   *More settings → Ecommerce* tick **Send Ecommerce data** (source: Data Layer), add `tier`, `reason` and
-   `http_status` as event parameters, and fire it on the trigger from step 1. Publish.
+   *More settings → Ecommerce* tick **Send Ecommerce data** (source: Data Layer), add `tier`, `reason`,
+   `http_status`, `method` and `content_type` as event parameters, and fire it on the trigger from step 1. Publish.
 4. In GA4, *Explore → Funnel exploration*: `view_item → checkout_submit → begin_checkout → purchase`.
 
 `purchase` is counted when the buyer comes back to the site; someone who pays and closes the tab is
 missing from GA4, so use Dodo or the `saviors` table for exact revenue.
+
+## 📣 Sharing & referrals
+
+Something to do for visitors who don't pay:
+- **Share the clock**: under the reactions. Phones get their native share sheet; desktops get X,
+  WhatsApp, Telegram, Facebook, Reddit and Copy link. The post text follows the clock (ticking,
+  waiting for the first save, season over, starting soon).
+- **Rally your followers**: a pulsing red button that appears only while the clock has under a
+  minute left, with an urgent "somebody save it" post.
+- **Savior referral links**: every link a savior shares (flex card, savior page, X post) carries
+  `?via=`, a bare `?via` on their own page. A visitor who arrives through one is counted once per
+  browser (`saviors.referred_visits`, via `POST /api/ref`, rate-limited per IP) and remembered for 7
+  days. If that visitor then saves the clock, the savior gets `referred_saves + 1` and the
+  📣 **Recruiter** badge. Self-referrals (same handle) and sabotages don't count, and the
+  `?via` is stripped from the address bar so it isn't copied on. Canonical URLs never carry it.
+
+Needs migration `0011_referrals.sql`.
 
 ## ⚡ Fast checkout
 
