@@ -143,8 +143,10 @@ Setup, once:
 npm run push:keys      # prints VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and PUSH_CRON_SECRET
 ```
 
-1. Add all three to the Pages project as secrets (optional: `VAPID_SUBJECT`, default
-   `mailto:support@dontletitdie.online`). Never change the VAPID keys later: every existing subscriber would be lost.
+1. Add all three to the Pages project as **secrets** (optional: `VAPID_SUBJECT`, default
+   `mailto:support@dontletitdie.online`). They must be the encrypted "Secret" type even though the public key isn't
+   secret: this project has a `wrangler.toml`, so Pages ignores (and removes) plain-text variables set in the dashboard
+   or API. Never change the VAPID keys later: every existing subscriber would be lost.
 2. Apply `migrations/0007_push.sql`.
 3. Deploy the cron Worker and give it the same `PUSH_CRON_SECRET`:
    ```bash
