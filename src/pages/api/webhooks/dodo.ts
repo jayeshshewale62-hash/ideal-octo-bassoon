@@ -9,11 +9,13 @@ import { waitUntil } from "@/lib/http";
 import { isSubId, linkOwner, MESSAGES, notifyOwner, vapidFromEnv } from "@/lib/push";
 import { markSabotageApplied } from "@/lib/cooldown";
 import { verifyStandardWebhook, WebhookVerificationError } from "@/lib/webhook";
+import { autoRefund, hasRefund, isCheckoutRef, recordRefundEvent, RetryableRefundError, type RefundReason } from "@/lib/refunds";
 
 interface DodoWebhook {
   type?: string;
   data?: {
     payment_id?: string;
+    refund_id?: string;
     metadata?: Record<string, unknown>;
     product_cart?: { product_id?: string; quantity?: number }[] | null;
   };
@@ -51,6 +53,20 @@ export const POST: APIRoute = async ({ locals, request }) => {
   } catch {
     return json({ error: "bad json" }, { status: 400 });
   }
+  if (event.type === "refund.succeeded" || event.type === "refund.failed") {
+    const pid = typeof event.data?.payment_id === "string" ? event.data.payment_id.slice(0, 200) : "";
+    const rid = typeof event.data?.refund_id === "string" ? event.data.refund_id.slice(0, 200) : null;
+    if (pid) {
+      try {
+        await recordRefundEvent(cfg.db!, pid, rid, event.type === "refund.succeeded" ? "succeeded" : "failed");
+      } catch (err) {
+        console.error("[webhook] refund event", pid, err);
+        return json({ error: "record failed" }, { status: 500 });
+      }
+      if (event.type === "refund.failed") console.error("[webhook] refund FAILED at Dodo — refund manually:", pid);
+    }
+    return json({ ok: true, refund: event.type });
+  }
   if (event.type !== "payment.succeeded") return json({ ok: true, ignored: event.type ?? "unknown" });
 
   const data = event.data ?? {};
@@ -59,7 +75,40 @@ export const POST: APIRoute = async ({ locals, request }) => {
 
   const meta = data.metadata ?? {};
   // The purchased product is the source of truth for what was paid for.
-  const kind: CheckoutKind | null = kindForProductId(cfg, data.product_cart?.[0]?.product_id) ?? (meta.kind as CheckoutKind) ?? null;
+  const productKind = kindForProductId(cfg, data.product_cart?.[0]?.product_id);
+  const kind: CheckoutKind | null = productKind ?? (meta.kind as CheckoutKind) ?? null;
+  const checkoutRef = isCheckoutRef(meta.ref) ? meta.ref : null;
+
+  /** Refunds a payment we can't honour. Only for our own products: never touches anything else sold on the account. */
+  const refund = async (reason: RefundReason, extra: Record<string, unknown> = {}) => {
+    if (!productKind) {
+      console.error(`[webhook] ${reason} on an unknown product — not refunding automatically:`, paymentId);
+      return json({ ok: false, ...extra, refund: "skipped" });
+    }
+    try {
+      const r = await autoRefund(cfg, cfg.db!, {
+        paymentId,
+        ref: checkoutRef,
+        kind: productKind,
+        amountCents: PRICES_CENTS[productKind],
+        reason,
+      });
+      if (r.status === "error" || r.status === "failed") console.error(`[webhook] auto-refund ${r.status} — refund manually:`, paymentId);
+      else if (!r.repeat) console.warn(`[webhook] auto-refunded (${reason}):`, paymentId, r.status);
+      return json({ ok: true, ...extra, refund: r.status });
+    } catch (err) {
+      console.error("[webhook] auto-refund will retry:", paymentId, err instanceof RetryableRefundError ? err.message : err);
+      return json({ error: "refund pending retry" }, { status: 500 }); // Dodo retries the webhook
+    }
+  };
+
+  // A retry of a payment we already started refunding: finish the refund, never apply it now.
+  try {
+    if (await hasRefund(cfg.db!, paymentId)) return refund("clock_locked", { status: "locked" });
+  } catch (err) {
+    console.error("[webhook] refund lookup", paymentId, err);
+    return json({ error: "lookup failed" }, { status: 500 });
+  }
 
   const parsed = validateCheckout({
     kind,
@@ -71,8 +120,8 @@ export const POST: APIRoute = async ({ locals, request }) => {
     videoUrl: videoUrlFromMeta(meta),
   });
   if (!parsed.ok) {
-    console.error("[webhook] invalid metadata — refund manually:", paymentId, parsed.error);
-    return json({ ok: false, error: "invalid metadata" }); // 200: stop retries
+    console.error("[webhook] invalid metadata:", paymentId, parsed.error);
+    return refund("invalid_details", { error: "invalid metadata" });
   }
 
   try {
@@ -85,7 +134,8 @@ export const POST: APIRoute = async ({ locals, request }) => {
       input.kind === "sabotage"
         ? await applySabotagePayment(cfg.db!, input as SabotageInput, paymentId, PRICES_CENTS.sabotage)
         : await applySavePayment(cfg.db!, input as SaveInput, paymentId, PRICES_CENTS[input.kind]);
-    if (result.status === "locked") console.warn("[webhook] payment after lock — refund manually:", paymentId);
+    // Paid while the clock was dead or paused: the buyer gets their money back automatically.
+    if (result.status === "locked") return refund("clock_locked", { status: "locked" });
     // Restart the buyer's sabotage cooldown from the moment it actually landed (never affects the response).
     if (input.kind === "sabotage" && result.status === "applied" && typeof meta.cd_keys === "string") {
       waitUntil(

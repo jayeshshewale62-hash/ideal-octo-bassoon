@@ -24,7 +24,7 @@ export class DodoError extends Error {
     readonly status: number,
     readonly detail: string,
   ) {
-    super(`Dodo checkout failed (${status}): ${detail}`);
+    super(`Dodo request failed (${status}): ${detail}`);
   }
 }
 
@@ -55,4 +55,37 @@ export async function createCheckoutSession(
   const checkoutUrl = data.checkout_url || data.payment_link;
   if (!checkoutUrl) throw new Error("Dodo response missing checkout_url");
   return { checkoutUrl };
+}
+
+export type DodoRefundStatus = "succeeded" | "failed" | "pending" | "review";
+
+/**
+ * Full refund of a payment (POST /refunds with no `items` refunds everything). The idempotency
+ * key is derived from the payment, so a retried webhook can never refund the same payment twice.
+ */
+export async function createRefund(
+  cfg: AppConfig,
+  opts: { paymentId: string; reason: string; metadata?: Record<string, string> },
+): Promise<{ refundId: string; status: DodoRefundStatus }> {
+  const res = await fetch(`${BASE_URL[cfg.dodo.environment]}/refunds`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${cfg.dodo.apiKey}`,
+      "Content-Type": "application/json",
+      "X-Idempotency-Key": `dlid-refund-${opts.paymentId}`,
+    },
+    body: JSON.stringify({ payment_id: opts.paymentId, reason: opts.reason, metadata: opts.metadata ?? {} }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    let detail = text.slice(0, 200);
+    try {
+      const j = JSON.parse(text) as { message?: string; code?: string; error?: string };
+      detail = [j.code, j.message || j.error].filter(Boolean).join(": ") || detail;
+    } catch {}
+    throw new DodoError(res.status, detail.replace(/\s+/g, " ").trim());
+  }
+  const data = (await res.json()) as { refund_id?: string; status?: DodoRefundStatus };
+  return { refundId: data.refund_id ?? "", status: data.status ?? "pending" };
 }

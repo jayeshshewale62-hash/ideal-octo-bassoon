@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, Copy, Download, Loader2 } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Download, Loader2, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatMMSS } from "@/lib/format";
 import { liveShareUrl } from "@/lib/og";
@@ -10,7 +10,11 @@ export interface ShareData {
   remainingSec: number | null;
   pending: boolean;
   saviorId?: string | null;
+  /** Set when the payment arrived too late (clock dead/paused) or couldn't be applied, and was refunded. */
+  refund?: { state: "refunded" | "issue"; reason: "clock_locked" | "invalid_details" } | null;
 }
+
+const PRICE_LABEL: Record<ShareData["kind"], string> = { save: "$2", mega: "$10", sabotage: "$1" };
 
 const W = 600;
 const H = 340;
@@ -184,6 +188,39 @@ export default function ShareModal({
   }, [open, render]);
 
   if (!data) return null;
+  if (data.refund) {
+    const late = data.refund.reason === "clock_locked";
+    const ok = data.refund.state === "refunded";
+    return (
+      <Modal open={open} onClose={onClose} title={late ? "Too late! The clock beat you." : "We couldn't apply that one."} eyebrow="Payment refunded" accent="crimson">
+        <div role="status" className="flex gap-3 rounded-2xl border border-white/10 bg-black/30 p-4 text-[14px] leading-relaxed text-slate-200">
+          <RotateCcw className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
+          <p>
+            {late
+              ? "Your payment landed after the clock had already run out, so it couldn't count."
+              : "Something in your checkout details couldn't be applied to the clock."}{" "}
+            {ok ? (
+              <>
+                <b className="text-white">We've refunded your {PRICE_LABEL[data.kind]} automatically.</b> Depending on your bank, it can take a
+                few business days to show up.
+              </>
+            ) : (
+              <>
+                We couldn't refund it automatically, so we'll do it by hand. Email{" "}
+                <a className="font-semibold text-emerald-300 underline" href="mailto:support@dontletitdie.online">
+                  support@dontletitdie.online
+                </a>{" "}
+                with your receipt if it hasn't arrived in a few days.
+              </>
+            )}
+          </p>
+        </div>
+        <button onClick={onClose} className="arcade arcade-emerald mt-4 h-12 w-full text-sm normal-case tracking-normal">
+          Got it
+        </button>
+      </Modal>
+    );
+  }
   const t = data.remainingSec != null ? formatMMSS(data.remainingSec) : null;
   const caption =
     data.kind === "sabotage"

@@ -63,6 +63,7 @@ npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0005
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0006_twitch.sql
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0007_push.sql
 npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0008_sabotage_cooldown.sql
+npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0009_payment_refunds.sql
 ```
 
 `0001` creates `site_state` (singleton `id = 1`), `saviors` and `battle_events` (`payment_id UNIQUE`) and is
@@ -304,6 +305,62 @@ re-validated URL. Creator links carry `rel="noopener noreferrer ugc"`.
 
 ---
 
+## 💸 Automatic refunds
+
+A buyer can pay while the clock dies (they opened checkout at 00:30 and paid a minute later). The
+webhook can't apply that payment, so it **refunds it automatically** through Dodo (`POST /refunds`, full
+amount) instead of leaving the buyer charged for nothing. The same happens if the checkout details
+fail validation when the payment lands.
+
+- **Never twice.** One `payment_refunds` row per payment, and the Dodo call carries the idempotency key
+  `dlid-refund-<payment_id>`. Once a payment is being refunded, a webhook retry never applies it, even
+  if the clock has come back.
+- **Retries.** If Dodo is down (network error, 5xx, 429) the webhook answers 500 and Dodo retries it
+  later. If Dodo refuses (another 4xx) the row is marked `error` and the logs say "refund manually".
+- **Only our products.** A payment for a product that isn't one of the three `DODO_PRODUCT_ID_*` is
+  never refunded automatically.
+- **The buyer is told.** Each checkout gets a random `ref`, kept in Dodo metadata and the return URL
+  (`&r=`). The return page asks `/api/payment-status?r=` and shows "Too late! We've refunded your $2
+  automatically", or tells them to contact support if the automatic refund failed.
+- **Dodo dashboard:** make sure the webhook endpoint is subscribed to `refund.succeeded` and
+  `refund.failed` (on top of `payment.succeeded`), and that the API key is allowed to create refunds.
+
+Refunds that need a person:
+
+```bash
+npx wrangler d1 execute dontletitdie-online-db --remote --command \
+  "SELECT payment_id, kind, reason, status, error, datetime(created_at_ms/1000,'unixepoch') AS at FROM payment_refunds WHERE status IN ('error','failed','requesting') ORDER BY created_at_ms DESC"
+```
+
+## 📈 Checkout funnel (Google Tag Manager)
+
+The site pushes these events to `window.dataLayer` (GA4's recommended e-commerce names where one fits):
+
+| Event | When | Fields |
+|---|---|---|
+| `view_item` | a Save / Mega / Sabotage modal opens | `tier`, `ecommerce` |
+| `checkout_submit` | pay pressed, form valid | `tier` |
+| `checkout_error` | server refused | `tier`, `reason` (validation, cooldown, rate_limit, clock, server, network), `http_status` |
+| `begin_checkout` | redirecting to Dodo | `tier`, `ecommerce` |
+| `purchase` | back from Dodo and the payment shows on the clock | `tier`, `ecommerce.transaction_id` (the checkout ref) |
+| `refund` | back from Dodo, payment was auto-refunded | `tier`, `ecommerce.transaction_id` |
+| `checkout_return_unconfirmed` | back from Dodo, not confirmed within 30 s | `tier` |
+
+`tier` is `save`, `mega` or `sabotage`; `ecommerce.value` is the price in USD. Nothing personal is sent.
+
+**To see them in GA4**, in GTM:
+1. *Triggers → New → Custom Event*, event name
+   `view_item|checkout_submit|checkout_error|begin_checkout|purchase|refund|checkout_return_unconfirmed`,
+   tick **Use regex matching**.
+2. *Variables → New → Data Layer Variable* for `tier`, `reason` and `http_status`.
+3. *Tags → New → Google Analytics: GA4 Event*, your measurement ID, event name `{{Event}}`, under
+   *More settings → Ecommerce* tick **Send Ecommerce data** (source: Data Layer), add `tier`, `reason` and
+   `http_status` as event parameters, and fire it on the trigger from step 1. Publish.
+4. In GA4, *Explore → Funnel exploration*: `view_item → checkout_submit → begin_checkout → purchase`.
+
+`purchase` is counted when the buyer comes back to the site; someone who pays and closes the tab is
+missing from GA4, so use Dodo or the `saviors` table for exact revenue.
+
 ## ⏳ Sabotage cooldown
 
 Each person can buy a $1 sabotage once every `SABOTAGE_COOLDOWN_SECONDS` (default **180**), so nobody can drain a
@@ -376,6 +433,10 @@ migrations/0005_moderation.sql  community reports
 migrations/0006_twitch.sql      adds Twitch to the allowed platforms and the video_ref column
 migrations/0007_push.sql        web push subscriptions, spotlight owners, alert queue
 migrations/0008_sabotage_cooldown.sql  per-user $1 sabotage cooldown
+migrations/0009_payment_refunds.sql    automatic refunds for payments that can't be applied
+src/lib/refunds.ts              auto-refund via Dodo (idempotent), refund webhooks, buyer status
+src/pages/api/payment-status.ts lets the return page say "you were refunded"
+src/lib/track.ts                checkout funnel events for Google Tag Manager
 src/lib/cooldown.ts             sabotage cooldown: hashed keys, atomic claim, release, webhook update
 src/lib/sabotage-cooldown.ts    browser side: localStorage end time, countdown hook
 public/sw.js                    service worker: shows push notifications

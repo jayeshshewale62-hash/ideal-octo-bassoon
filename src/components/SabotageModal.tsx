@@ -1,6 +1,7 @@
 import { Hourglass, Loader2, Lock, ShieldAlert, Skull } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Platform } from "@/lib/types";
+import { checkoutErrorReason, track, trackEcommerce } from "@/lib/track";
 import { browserId, formatWait, startCooldown, useSabotageCooldown } from "@/lib/sabotage-cooldown";
 import { LIMITS, validateCheckout, type SabotageInput } from "@/lib/validate";
 import Modal from "./Modal";
@@ -31,8 +32,9 @@ export default function SabotageModal({
     if (open) {
       setError(null);
       setBusy(false);
+      if (!demo) trackEcommerce("view_item", "sabotage");
     }
-  }, [open]);
+  }, [open, demo]);
 
   async function submit(e: React.SyntheticEvent) {
     e.preventDefault();
@@ -43,6 +45,7 @@ export default function SabotageModal({
     if (demo) return onDemoSubmit(parsed.data as SabotageInput);
     if (cooling) return;
     setBusy(true);
+    track("checkout_submit", { tier: "sabotage" });
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
@@ -52,15 +55,23 @@ export default function SabotageModal({
       const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string; retryAfterSeconds?: number; cooldownSeconds?: number };
       if (res.status === 429 && typeof json.retryAfterSeconds === "number") {
         // The server says this user is still cooling down: show the wait here and on the button.
+        track("checkout_error", { tier: "sabotage", reason: "cooldown", http_status: 429 });
         startCooldown(json.retryAfterSeconds);
         setBusy(false);
         return;
       }
-      if (!res.ok || !json.url) throw new Error(json.error || `Checkout failed (HTTP ${res.status}).`);
+      if (!res.ok || !json.url) {
+        track("checkout_error", { tier: "sabotage", reason: checkoutErrorReason(res.status), http_status: res.status });
+        setError(json.error || `Checkout failed (HTTP ${res.status}).`);
+        setBusy(false);
+        return;
+      }
       // The cooldown starts with the checkout (the server already counts it).
       if (typeof json.cooldownSeconds === "number") startCooldown(json.cooldownSeconds);
+      trackEcommerce("begin_checkout", "sabotage");
       window.location.href = json.url;
     } catch (err) {
+      track("checkout_error", { tier: "sabotage", reason: "network" });
       setError(err instanceof Error ? err.message : "Checkout failed.");
       setBusy(false);
     }

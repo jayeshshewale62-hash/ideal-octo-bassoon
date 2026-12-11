@@ -25,6 +25,7 @@ import SaviorSpotlight from "./SaviorSpotlight";
 import NotifyForm from "./NotifyForm";
 import type { ReportTarget } from "./ReportModal";
 import type { ShareData } from "./ShareModal";
+import { track, trackEcommerce } from "@/lib/track";
 import StatsStrip from "./StatsStrip";
 
 type Banner = { id: number; text: string; tone: "emerald" | "gold" | "crimson" | "mono" };
@@ -354,6 +355,8 @@ export default function Experience({
     if (!saved && !sabotaged) return;
     const handle = (params.get("h") || "you").replace(/[^A-Za-z0-9_.]/g, "").slice(0, 30) || "you";
     const kind: ShareData["kind"] = sabotaged ? "sabotage" : params.get("k") === "mega" ? "mega" : "save";
+    const rawRef = params.get("r") || "";
+    const ref = /^[0-9a-f]{32}$/.test(rawRef) ? rawRef : undefined;
     window.history.replaceState(null, "", window.location.pathname);
     setShare({ open: true, data: { kind, handle, remainingSec: null, pending: !demo } });
     if (demo) return;
@@ -364,6 +367,18 @@ export default function Experience({
     const look = async () => {
       if (cancelled) return;
       tries++;
+      // Paid after the clock died? The webhook refunds it automatically; tell the buyer.
+      if (ref) {
+        try {
+          const pr = await fetch(`/api/payment-status?r=${ref}`, { cache: "no-store" });
+          const pj = (await pr.json()) as { refund?: ShareData["refund"] };
+          if (pj.refund) {
+            setShare((sh) => (sh.data ? { ...sh, data: { ...sh.data, pending: false, refund: pj.refund } } : sh));
+            trackEcommerce("refund", kind, ref);
+            return;
+          }
+        } catch {}
+      }
       try {
         const res = await fetch(`/api/state?fresh=${Date.now()}`, { cache: "no-store" });
         const s = (await res.json()) as Snapshot;
@@ -380,11 +395,15 @@ export default function Experience({
             sh.data ? { ...sh, data: { ...sh.data, remainingSec: ev.remaining_sec_snapshot, pending: false, saviorId } } : sh,
           );
           pollNow.current();
+          trackEcommerce("purchase", kind, ref);
           return;
         }
       } catch {}
       if (tries < 15) setTimeout(look, 2000);
-      else setShare((sh) => (sh.data ? { ...sh, data: { ...sh.data, pending: false } } : sh));
+      else {
+        track("checkout_return_unconfirmed", { tier: kind });
+        setShare((sh) => (sh.data ? { ...sh, data: { ...sh.data, pending: false } } : sh));
+      }
     };
     void look();
     return () => {

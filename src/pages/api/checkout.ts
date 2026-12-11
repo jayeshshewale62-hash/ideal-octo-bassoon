@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { getConfig, json } from "@/lib/config";
 import { claimCooldown, cooldownKeys, cooldownSeconds, releaseCooldown } from "@/lib/cooldown";
+import { newCheckoutRef } from "@/lib/refunds";
 import { createCheckoutSession, DodoError } from "@/lib/dodo";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
 import { moderateLinks, moderateText } from "@/lib/moderation";
@@ -65,6 +66,11 @@ export const POST: APIRoute = async ({ locals, request }) => {
     if (input.videoRef) metadata.video_ref = input.videoRef;
   }
 
+  // Random id for this checkout, also in the return URL: lets the buyer's page learn whether the
+  // payment was refunded (/api/payment-status) and de-duplicates the analytics purchase event.
+  const ref = newCheckoutRef();
+  metadata.ref = ref;
+
   // Links the spotlight to this browser's push subscription (dethroned / sabotaged alerts).
   if (typeof body.pushId === "string" && /^[0-9a-f]{32}$/.test(body.pushId)) metadata.push_id = body.pushId;
 
@@ -91,12 +97,12 @@ export const POST: APIRoute = async ({ locals, request }) => {
 
   const ret =
     input.kind === "sabotage"
-      ? `${cfg.appUrl}/?sabotaged=1&h=${encodeURIComponent(input.handle)}`
-      : `${cfg.appUrl}/?saved=1&h=${encodeURIComponent(input.handle)}&k=${input.kind}`;
+      ? `${cfg.appUrl}/?sabotaged=1&h=${encodeURIComponent(input.handle)}&r=${ref}`
+      : `${cfg.appUrl}/?saved=1&h=${encodeURIComponent(input.handle)}&k=${input.kind}&r=${ref}`;
 
   try {
     const { checkoutUrl } = await createCheckoutSession(cfg, { kind: input.kind, returnUrl: ret, metadata });
-    return json(claim ? { url: checkoutUrl, cooldownSeconds: cooldown } : { url: checkoutUrl });
+    return json(claim ? { url: checkoutUrl, ref, cooldownSeconds: cooldown } : { url: checkoutUrl, ref });
   } catch (err) {
     console.error("[checkout]", err);
     // No session, no charge: don't leave the user on a cooldown for a sabotage that can't happen.
@@ -105,12 +111,12 @@ export const POST: APIRoute = async ({ locals, request }) => {
     // provider's text or our key) lets the owner tell a bad key (401), an account that isn't
     // live yet (403) or a wrong product ID (404/422) apart from a screenshot.
     // Not 502/504: Cloudflare replaces those bodies with its own HTML error page.
-    const ref =
+    const code =
       err instanceof DodoError
         ? `P${err.status}${cfg.dodo.environment === "live_mode" ? "L" : "T"}`
         : "PNET";
     return json(
-      { error: `Payments are temporarily unavailable. Please try again later. (ref ${ref})` },
+      { error: `Payments are temporarily unavailable. Please try again later. (ref ${code})` },
       { status: 500 },
     );
   }

@@ -9,6 +9,7 @@ import { enablePush, pushPublicKey, pushSupport, readStored } from "@/lib/push-c
 import { PLATFORM_META } from "./platform";
 import PlatformPicker from "./PlatformPicker";
 import { SaviorCard } from "./SaviorSpotlight";
+import { checkoutErrorReason, track, trackEcommerce } from "@/lib/track";
 
 export default function SaveModal({
   open,
@@ -42,8 +43,9 @@ export default function SaveModal({
       setTier(initialTier);
       setError(null);
       setBusy(false);
+      if (!demo) trackEcommerce("view_item", initialTier);
     }
-  }, [open, initialTier]);
+  }, [open, initialTier, demo]);
 
   useEffect(() => {
     if (!open || pushSupport() !== "ok") return;
@@ -90,6 +92,7 @@ export default function SaveModal({
       return;
     }
     setBusy(true);
+    track("checkout_submit", { tier });
     // Never blocks checkout: if the prompt is refused, the save goes ahead without alerts.
     let pushId: string | undefined;
     if (notifyMe && pushKey) pushId = await enablePush(pushKey, false).catch(() => undefined);
@@ -101,12 +104,15 @@ export default function SaveModal({
       });
       const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string; field?: string };
       if (!res.ok || !json.url) {
+        track("checkout_error", { tier, reason: checkoutErrorReason(res.status), http_status: res.status });
         setError({ msg: json.error || `Checkout failed (HTTP ${res.status}). Try again.`, field: json.field });
         setBusy(false);
         return;
       }
+      trackEcommerce("begin_checkout", tier);
       window.location.href = json.url;
     } catch (err) {
+      track("checkout_error", { tier, reason: "network" });
       setError({ msg: err instanceof Error ? err.message : "Checkout failed." });
       setBusy(false);
     }
