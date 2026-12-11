@@ -418,7 +418,7 @@ export default function Experience({
         handle: input.handle,
         platform: input.platform,
         profile_url: input.profileUrl,
-        youtube_video_id: input.youtubeVideoId,
+        video_ref: input.videoRef,
         message: input.message,
         is_mega: mega,
         paid_cents: PRICES_CENTS[input.kind],

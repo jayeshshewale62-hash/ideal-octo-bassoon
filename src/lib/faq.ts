@@ -10,7 +10,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What do I get for a $2 save?",
-    a: "A $2 save resets the clock to 60:00 and puts your name, @handle, one-line message, profile link and optional YouTube video in the homepage spotlight until someone else saves. You also get a permanent profile page at dontletitdie.online/savior/your-id that you can link from your bio.",
+    a: "A $2 save resets the clock to 60:00 and puts your name, @handle, one-line message, profile link and optional video from YouTube, Twitch, TikTok, Instagram or X in the homepage spotlight until someone else saves. You also get a permanent profile page at dontletitdie.online/savior/your-id that you can link from your bio.",
   },
   {
     q: "What is the $10 Mega Savior?",

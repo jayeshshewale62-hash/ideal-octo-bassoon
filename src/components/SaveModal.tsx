@@ -1,7 +1,8 @@
 import { Crown, Loader2, Lock, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { Platform, Savior } from "@/lib/types";
-import { extractYouTubeId, LIMITS, validateCheckout, type SaveInput } from "@/lib/validate";
+import { LIMITS, validateCheckout, type SaveInput } from "@/lib/validate";
+import { parseVideoUrl, toRef, VIDEO_LABEL, videoUrlHint } from "@/lib/video";
 import Modal from "./Modal";
 import PolicyAgree from "./PolicyAgree";
 import { PLATFORM_META } from "./platform";
@@ -28,7 +29,7 @@ export default function SaveModal({
   const [message, setMessage] = useState("");
   const [agree, setAgree] = useState(false);
   const [profileUrl, setProfileUrl] = useState("");
-  const [youtubeUrl, setYoutubeUrl] = useState("");
+  const [videoUrl, setVideoUrl] = useState("");
   const [error, setError] = useState<{ msg: string; field?: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -40,7 +41,7 @@ export default function SaveModal({
     }
   }, [open, initialTier]);
 
-  const ytId = useMemo(() => extractYouTubeId(youtubeUrl), [youtubeUrl]);
+  const video = useMemo(() => parseVideoUrl(videoUrl), [videoUrl]);
 
   const preview: Savior = {
     id: "preview",
@@ -48,7 +49,7 @@ export default function SaveModal({
     handle: handle.replace(/^@+/, "").trim(),
     platform,
     profile_url: profileUrl,
-    youtube_video_id: ytId,
+    video_ref: video ? toRef(video) : null,
     message: message.trim(),
     is_mega: tier === "mega",
     paid_cents: tier === "mega" ? 1000 : 200,
@@ -61,7 +62,7 @@ export default function SaveModal({
 
   async function submit(e: React.SyntheticEvent) {
     e.preventDefault();
-    const parsed = validateCheckout({ kind: tier, name, handle, platform, message, profileUrl, youtubeUrl });
+    const parsed = validateCheckout({ kind: tier, name, handle, platform, message, profileUrl, videoUrl });
     if (!parsed.ok) {
       setError({ msg: parsed.error, field: parsed.field });
       return;
@@ -80,7 +81,7 @@ export default function SaveModal({
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: tier, name, handle, platform, message, profileUrl, youtubeUrl, agreePolicy: agree }),
+        body: JSON.stringify({ kind: tier, name, handle, platform, message, profileUrl, videoUrl, agreePolicy: agree }),
       });
       const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string; field?: string };
       if (!res.ok || !json.url) {
@@ -197,20 +198,24 @@ export default function SaveModal({
           </label>
 
           <label className="block">
-            <span className="label">YouTube video / Shorts URL · optional</span>
+            <span className="label">Video link · optional</span>
             <input
-              className={`field ${fieldErr("youtubeUrl")}`}
-              value={youtubeUrl}
-              onChange={(e) => setYoutubeUrl(e.target.value)}
-              placeholder="https://youtube.com/shorts/…"
+              className={`field ${fieldErr("videoUrl")}`}
+              value={videoUrl}
+              onChange={(e) => setVideoUrl(e.target.value)}
+              placeholder="YouTube, Twitch, TikTok, Instagram or X video link"
               inputMode="url"
               autoCapitalize="off"
               spellCheck={false}
             />
-            {youtubeUrl && (
-              <span className={`mt-1 block text-[11px] ${ytId ? "text-emerald-400" : "text-amber-400"}`}>
-                {ytId ? `✓ Embeds video ${ytId}` : "Paste a youtube.com or youtu.be video link"}
+            {videoUrl.trim() ? (
+              <span className={`mt-1 block text-[11px] ${video ? "text-emerald-400" : "text-amber-400"}`}>
+                {video
+                  ? `✓ Embeds ${VIDEO_LABEL[video.kind]}`
+                  : videoUrlHint(videoUrl) ?? "Paste a link to one video, Short, reel, post, clip or Twitch channel"}
               </span>
+            ) : (
+              <span className="mt-1 block text-[11px] text-slate-500">Plays right under your card: a Short, TikTok, Reel, X post or Twitch clip.</span>
             )}
           </label>
 

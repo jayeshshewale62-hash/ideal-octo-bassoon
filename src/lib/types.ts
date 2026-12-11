@@ -28,7 +28,8 @@ export interface Savior {
   handle: string;
   platform: Platform;
   profile_url: string;
-  youtube_video_id: string | null;
+  /** Featured video reference from lib/video.ts (e.g. "tiktok:7234…"), or null. */
+  video_ref: string | null;
   message: string;
   is_mega: boolean;
   paid_cents: number;

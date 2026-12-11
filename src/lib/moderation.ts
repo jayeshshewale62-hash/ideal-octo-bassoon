@@ -165,11 +165,11 @@ function reject(field: string, reason: string, error: string): ModerationResult 
 
 /** Link checks on the raw request, so a shortener gets a clear policy message rather than a format error. */
 export function moderateLinks(body: Record<string, unknown>): ModerationResult {
-  for (const field of ["profileUrl", "youtubeUrl"] as const) {
+  for (const field of ["profileUrl", "videoUrl", "youtubeUrl"] as const) {
     const raw = body[field];
     if (typeof raw !== "string" || !raw.trim()) continue;
     const host = hostOf(raw);
-    const label = field === "profileUrl" ? "Profile link" : "YouTube link";
+    const label = field === "profileUrl" ? "Profile link" : "Video link";
     if (host && matches(host, URL_SHORTENERS))
       return reject(field, "shortener", `${label}: URL shorteners and link-in-bio pages aren't allowed. Paste the direct link to your channel or video.`);
     if (!/^https:\/\//i.test(raw.trim()))

@@ -249,7 +249,10 @@ re-validated URL. Creator links carry `rel="noopener noreferrer ugc"`.
 - JSON-LD: `WebApplication` + `FAQPage` on `/`, `ProfilePage` + `Person` on `/savior/[id]`.
 - `/robots.txt` allows `/`, `/rules` and `/savior/`, disallows `/api/` and `/go/`.
   `/sitemap.xml` is generated from D1 and lists every public savior.
-- The YouTube embed is a **click-to-load facade** (`i.ytimg.com` thumbnail), so the player never affects LCP.
+- The optional featured video can come from any platform: a YouTube video or Short, TikTok video, Instagram reel or post,
+  X post, or Twitch clip, VOD or live channel. `src/lib/video.ts` reduces the link to a validated reference such as
+  `tiktok:7234…` (column `video_ref`) and rebuilds the official embed URL from it. `VideoEmbed` is a **click-to-load
+  facade** (a YouTube thumbnail or a branded card), so no third-party player loads until a visitor clicks.
 - **Savior profile pages** (`/savior/[id]`) give every creator a permanent, indexable page to link from bios and
   video descriptions.
 
@@ -290,7 +293,7 @@ migrations/0002_pause.sql       launch pause column
 migrations/0003_contact.sql     contact form messages
 migrations/0004_waitlist.sql    launch list
 migrations/0005_moderation.sql  community reports
-migrations/0006_twitch.sql      adds Twitch to the allowed platforms
+migrations/0006_twitch.sql      adds Twitch to the allowed platforms and the video_ref column
 src/pages/contact.astro         contact form (no JavaScript needed)
 scripts/messages.mjs            read contact form messages
 scripts/waitlist.mjs            launch list: count, export, clear
@@ -313,7 +316,7 @@ src/pages/go/[id].ts            click tracking + 302
 src/lib/db.ts                   all D1 queries and payment batches
 src/lib/webhook.ts              Standard Webhooks verify (Web Crypto)
 src/components/                 Experience (orchestrator), CountdownStage, SaviorSpotlight, HallOfFame,
-                                StatsStrip, BattleLog, Save/Sabotage/Share modals, YouTubeFacade, …
+                                StatsStrip, BattleLog, Save/Sabotage/Share modals, VideoEmbed, …
 ```
 
 ## Scripts

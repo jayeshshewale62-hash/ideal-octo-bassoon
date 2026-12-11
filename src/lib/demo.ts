@@ -5,7 +5,7 @@ export const DEMO_START_MS = 4 * 60 * 1000 + 38 * 1000; // 04:38.0
 
 function savior(p: Partial<Savior> & Pick<Savior, "id" | "name" | "handle" | "platform" | "profile_url">): Savior {
   return {
-    youtube_video_id: null,
+    video_ref: null,
     message: "",
     is_mega: false,
     paid_cents: 200,
@@ -28,7 +28,7 @@ export function buildDemoSnapshot(now: number): Snapshot {
     handle: "novaplays",
     platform: "youtube",
     profile_url: "https://www.youtube.com/@YouTube",
-    youtube_video_id: "jNQXAC9IVRw",
+    video_ref: "youtube:jNQXAC9IVRw",
     message: "New speedrun drops tonight. Don't you dare let it die 💣",
     is_mega: true,
     paid_cents: 1000,

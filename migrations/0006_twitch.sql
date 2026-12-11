@@ -1,6 +1,8 @@
 -- ════════════════════════════════════════════════════════════════════
--- Adds Twitch as a platform. SQLite can't change a CHECK constraint in place, so the saviors
--- table is rebuilt with every row copied across. Safe to run more than once.
+-- Adds Twitch as a platform and a video_ref column (featured video from any platform, see
+-- src/lib/video.ts). SQLite can't change a CHECK constraint in place, so the saviors table is
+-- rebuilt with every row copied across. Safe to run more than once, but a re-run clears
+-- video_ref (older rows fall back to youtube_video_id).
 --   npx wrangler d1 execute dontletitdie-online-db --remote --file=./migrations/0006_twitch.sql
 -- ════════════════════════════════════════════════════════════════════
 
@@ -13,6 +15,7 @@ CREATE TABLE saviors_new (
   platform         TEXT    NOT NULL CHECK (platform IN ('youtube', 'instagram', 'x', 'tiktok', 'twitch')),
   profile_url      TEXT    NOT NULL CHECK (profile_url LIKE 'https://%'),
   youtube_video_id TEXT,
+  video_ref        TEXT,
   message          TEXT    NOT NULL DEFAULT '',
   is_mega          INTEGER NOT NULL DEFAULT 0,
   paid_cents       INTEGER NOT NULL,

@@ -4,7 +4,7 @@ import { PlatformBadge } from "@/components/platform";
 import { Avatar } from "@/components/SaviorSpotlight";
 import SiteFooter from "@/components/SiteFooter.astro";
 import SiteHeader from "@/components/SiteHeader.astro";
-import YouTubeFacade from "@/components/YouTubeFacade";
+import VideoEmbed from "@/components/VideoEmbed";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getConfig } from "@/lib/config";
 import { getSavior } from "@/lib/db";
@@ -126,9 +126,9 @@ const tweet = s
               · paid {formatUSD(s.paid_cents)}
             </p>
 
-            {s.youtube_video_id && (
+            {s.video_ref && (
               <section class="mt-6" aria-label="Featured video">
-                <YouTubeFacade client:visible videoId={s.youtube_video_id} title={`${s.name} on YouTube`} />
+                <VideoEmbed client:visible videoRef={s.video_ref} title={`${s.name}'s featured video`} />
               </section>
             )}
 

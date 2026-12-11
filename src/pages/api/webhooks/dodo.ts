@@ -4,6 +4,7 @@ import { applySabotagePayment, applySavePayment } from "@/lib/db";
 import { kindForProductId } from "@/lib/dodo";
 import { PRICES_CENTS, type CheckoutKind } from "@/lib/types";
 import { validateCheckout, type SabotageInput, type SaveInput } from "@/lib/validate";
+import { parseRef, videoPageUrl } from "@/lib/video";
 import { verifyStandardWebhook, WebhookVerificationError } from "@/lib/webhook";
 
 interface DodoWebhook {
@@ -13,6 +14,15 @@ interface DodoWebhook {
     metadata?: Record<string, unknown>;
     product_cart?: { product_id?: string; quantity?: number }[] | null;
   };
+}
+
+/** Rebuilds the video link from checkout metadata so it goes through the same validation. */
+function videoUrlFromMeta(meta: Record<string, unknown>): string {
+  const video = parseRef(meta.video_ref);
+  if (video) return videoPageUrl(video);
+  // Checkouts started before video_ref existed.
+  if (typeof meta.youtube_video_id === "string" && meta.youtube_video_id) return `https://www.youtube.com/watch?v=${meta.youtube_video_id}`;
+  return "";
 }
 
 /**
@@ -55,7 +65,7 @@ export const POST: APIRoute = async ({ locals, request }) => {
     platform: meta.platform,
     message: meta.message,
     profileUrl: meta.profile_url,
-    youtubeUrl: meta.youtube_video_id ? `https://www.youtube.com/watch?v=${meta.youtube_video_id}` : "",
+    videoUrl: videoUrlFromMeta(meta),
   });
   if (!parsed.ok) {
     console.error("[webhook] invalid metadata — refund manually:", paymentId, parsed.error);

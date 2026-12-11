@@ -37,7 +37,8 @@ export function toSavior(r: Row): Savior {
     handle: str(r.handle),
     platform: str(r.platform) as Platform,
     profile_url: str(r.profile_url),
-    youtube_video_id: (r.youtube_video_id as string | null) || null,
+    // Rows from before video_ref existed only have a YouTube id.
+    video_ref: (r.video_ref as string | null) || (r.youtube_video_id ? `youtube:${r.youtube_video_id as string}` : null),
     message: str(r.message),
     is_mega: num(r.is_mega) === 1,
     paid_cents: num(r.paid_cents),
@@ -64,7 +65,7 @@ function toEvent(r: Row): BattleEvent {
 }
 
 const SAVIOR_COLS =
-  "id,name,handle,platform,profile_url,youtube_video_id,message,is_mega,paid_cents,saved_with_sec,claimed_at_ms,dethroned_at_ms,held_seconds,clicks";
+  "id,name,handle,platform,profile_url,youtube_video_id,video_ref,message,is_mega,paid_cents,saved_with_sec,claimed_at_ms,dethroned_at_ms,held_seconds,clicks";
 const EVENT_COLS =
   "id,event_type,actor_name,actor_handle,platform,message,amount_cents,remaining_sec_snapshot,created_at_ms";
 
@@ -196,8 +197,8 @@ export async function applySavePayment(
     db
       .prepare(
         `INSERT INTO saviors
-           (id, name, handle, platform, profile_url, youtube_video_id, message, is_mega, paid_cents, saved_with_sec, claimed_at_ms)
-         SELECT ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, remaining_sec_snapshot, ?11 FROM battle_events WHERE id = ?1`,
+           (id, name, handle, platform, profile_url, youtube_video_id, video_ref, message, is_mega, paid_cents, saved_with_sec, claimed_at_ms)
+         SELECT ?2, ?3, ?4, ?5, ?6, ?7, ?12, ?8, ?9, ?10, remaining_sec_snapshot, ?11 FROM battle_events WHERE id = ?1`,
       )
       .bind(
         evId,
@@ -206,11 +207,12 @@ export async function applySavePayment(
         input.handle,
         input.platform,
         input.profileUrl,
-        input.youtubeVideoId,
+        input.videoRef?.startsWith("youtube:") ? input.videoRef.slice(8) : null,
         input.message,
         input.kind === "mega" ? 1 : 0,
         amountCents,
         now,
+        input.videoRef,
       ),
     db
       .prepare(

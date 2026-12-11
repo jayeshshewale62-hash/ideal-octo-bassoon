@@ -4,7 +4,7 @@ import { useNowSec } from "@/lib/clock-store";
 import { formatCount, formatDuration, formatMMSS } from "@/lib/format";
 import type { Savior } from "@/lib/types";
 import { PLATFORM_META, PlatformBadge } from "./platform";
-import YouTubeFacade from "./YouTubeFacade";
+import VideoEmbed from "./VideoEmbed";
 
 function HoldTimer({ claimedAt, endAt }: { claimedAt: number; endAt: number | null }) {
   const nowSec = useNowSec();
@@ -167,9 +167,9 @@ export function SaviorCard({
         </button>
       </div>
 
-      {savior.youtube_video_id && (
+      {savior.video_ref && (
         <div className="relative mt-5">
-          <YouTubeFacade videoId={savior.youtube_video_id} title={`${savior.name || "Creator"} on YouTube`} preview={preview} />
+          <VideoEmbed key={savior.video_ref} videoRef={savior.video_ref} title={`${savior.name || "Creator"}'s featured video`} preview={preview} />
         </div>
       )}
       {onReport && !preview && (

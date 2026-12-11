@@ -61,7 +61,7 @@ export const POST: APIRoute = async ({ locals, request }) => {
   };
   if (input.kind !== "sabotage") {
     metadata.profile_url = input.profileUrl;
-    if (input.youtubeVideoId) metadata.youtube_video_id = input.youtubeVideoId;
+    if (input.videoRef) metadata.video_ref = input.videoRef;
   }
 
   const ret =

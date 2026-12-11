@@ -1,4 +1,5 @@
 import type { CheckoutKind, Platform } from "./types";
+import { parseVideoUrl, toRef, videoUrlHint } from "./video";
 
 /** Strict HTTPS allowlist. Subdomains (www., m., vm., …) of these are accepted. */
 export const ALLOWED_HOSTS = ["youtube.com", "youtu.be", "instagram.com", "x.com", "twitter.com", "tiktok.com", "twitch.tv"] as const;
@@ -49,31 +50,6 @@ export function sanitizeUrl(raw: unknown, allowed: readonly string[] = ALLOWED_H
   return url.toString();
 }
 
-/** Extracts an 11-char YouTube video ID from watch, youtu.be, shorts, embed and live URLs. */
-export function extractYouTubeId(raw: unknown): string | null {
-  if (typeof raw !== "string" || !raw.trim()) return null;
-  let url: URL;
-  try {
-    url = new URL(raw.trim());
-  } catch {
-    return null;
-  }
-  if (url.protocol !== "https:" || !isYouTubeHost(url.hostname)) return null;
-  const host = url.hostname.toLowerCase();
-  let id: string | null = null;
-  if (host === "youtu.be" || host.endsWith(".youtu.be")) {
-    id = url.pathname.split("/").filter(Boolean)[0] ?? null;
-  } else {
-    const v = url.searchParams.get("v");
-    if (v) id = v;
-    else {
-      const parts = url.pathname.split("/").filter(Boolean);
-      if (["shorts", "embed", "live", "v"].includes(parts[0] ?? "")) id = parts[1] ?? null;
-    }
-  }
-  return id && YT_ID.test(id) ? id : null;
-}
-
 /** Removes control chars / zero-width tricks / angle brackets, collapses whitespace, caps length. */
 export function cleanText(raw: unknown, max: number): string {
   if (typeof raw !== "string") return "";
@@ -105,7 +81,8 @@ export interface SaveInput {
   platform: Platform;
   message: string;
   profileUrl: string;
-  youtubeVideoId: string | null;
+  /** Featured video reference (lib/video.ts), or null. */
+  videoRef: string | null;
 }
 
 export interface SabotageInput {
@@ -148,13 +125,21 @@ export function validateCheckout(body: Record<string, unknown>): Result<Checkout
     };
   }
 
-  let youtubeVideoId: string | null = null;
-  const rawYt = typeof body.youtubeUrl === "string" ? body.youtubeUrl.trim() : "";
-  if (rawYt) {
-    youtubeVideoId = extractYouTubeId(rawYt);
-    if (!youtubeVideoId) {
-      return { ok: false, error: "That isn't a valid YouTube video or Shorts URL.", field: "youtubeUrl" };
+  // `youtubeUrl` is the field's old name, still accepted from open tabs.
+  let videoRef: string | null = null;
+  const rawVideo = typeof body.videoUrl === "string" ? body.videoUrl.trim() : typeof body.youtubeUrl === "string" ? body.youtubeUrl.trim() : "";
+  if (rawVideo) {
+    const video = parseVideoUrl(rawVideo);
+    if (!video) {
+      return {
+        ok: false,
+        error:
+          videoUrlHint(rawVideo) ??
+          "That isn't a video link we can embed. Paste a YouTube video or Short, TikTok video, Instagram reel or post, X post, or Twitch clip, video or channel.",
+        field: "videoUrl",
+      };
     }
+    videoRef = toRef(video);
   }
-  return { ok: true, data: { kind, name, handle, platform, message, profileUrl, youtubeVideoId } };
+  return { ok: true, data: { kind, name, handle, platform, message, profileUrl, videoRef } };
 }
