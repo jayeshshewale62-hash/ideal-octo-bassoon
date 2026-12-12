@@ -25,7 +25,7 @@ const H = 340;
 const FONTS = {
   mono: "'JetBrains Mono', ui-monospace, monospace",
   display: "'Space Grotesk', system-ui, sans-serif",
-  sans: "Inter, system-ui, sans-serif",
+  sans: "'Inter Variable', system-ui, sans-serif",
 };
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {

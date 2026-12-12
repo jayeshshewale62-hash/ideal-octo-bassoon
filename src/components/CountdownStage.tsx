@@ -308,7 +308,10 @@ export default function CountdownStage({
         id="hero-title"
         className="mb-2.5 text-balance text-center font-display text-[11px] font-bold uppercase tracking-[0.14em] text-slate-300 min-[400px]:text-xs sm:mb-4 sm:text-base sm:tracking-[0.18em]"
       >
-        The internet&apos;s 60-minute clock. <span className="text-white">Don&apos;t let it die.</span>
+        {/* Two fixed lines on phones (one sentence each): whether it wrapped used to depend on which
+            font had loaded, which moved the whole page. */}
+        <span className="block sm:inline">The internet&apos;s 60-minute clock.</span>{" "}
+        <span className="block text-white sm:inline">Don&apos;t let it die.</span>
       </h1>
       <div className="flex flex-wrap items-center justify-center gap-2">
         <ActivityPill perMin={activityPerMin} />

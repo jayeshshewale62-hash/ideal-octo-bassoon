@@ -1,9 +1,7 @@
 ---
 // Self-hosted fonts (Latin subset): no third-party connections, no render-blocking font CSS.
-import "@fontsource/inter/latin-400.css";
-import "@fontsource/inter/latin-500.css";
-import "@fontsource/inter/latin-600.css";
-import "@fontsource/inter/latin-700.css";
+// One variable file (48 KB) for every Inter weight, instead of four static ones (98 KB).
+import "@fontsource-variable/inter/wght.css";
 import "@fontsource/space-grotesk/latin-500.css";
 import "@fontsource/space-grotesk/latin-700.css";
 import "@fontsource/jetbrains-mono/latin-800.css";
@@ -53,15 +51,29 @@ const canonical = `${appUrl}${path === "/" ? "/" : path.replace(/\/+$/, "")}`;
         dataLayer.push(arguments);
       }
       gtag("js", new Date());
+      // Events are queued from the first moment, but gtm.js itself (~100 KB) is fetched only once
+      // the page has loaded (or on the first tap/scroll/key), so it never competes with the clock.
       (function (w, d, s, l, i) {
         w[l] = w[l] || [];
         w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
-        var f = d.getElementsByTagName(s)[0],
-          j = d.createElement(s),
-          dl = l != "dataLayer" ? "&l=" + l : "";
-        j.async = true;
-        j.src = "https://www.googletagmanager.com/gtm.js?id=" + i + dl;
-        f.parentNode.insertBefore(j, f);
+        var done = false;
+        var go = function () {
+          if (done) return;
+          done = true;
+          var f = d.getElementsByTagName(s)[0],
+            j = d.createElement(s),
+            dl = l != "dataLayer" ? "&l=" + l : "";
+          j.async = true;
+          j.src = "https://www.googletagmanager.com/gtm.js?id=" + i + dl;
+          f.parentNode.insertBefore(j, f);
+        };
+        var idle = function () {
+          "requestIdleCallback" in w ? w.requestIdleCallback(go, { timeout: 2000 }) : setTimeout(go, 1);
+        };
+        ["pointerdown", "keydown", "scroll"].forEach(function (e) {
+          w.addEventListener(e, go, { once: true, passive: true });
+        });
+        d.readyState === "complete" ? idle() : w.addEventListener("load", idle, { once: true });
       })(window, document, "script", "dataLayer", "GTM-T8PJJ2BM");
     </script>
     <!-- End Google Tag Manager -->

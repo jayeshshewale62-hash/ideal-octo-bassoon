@@ -99,7 +99,10 @@ export function PushBell() {
 /** Pre-launch card button: "notify me when it starts". */
 export function PushLaunchButton() {
   const { state, busy, note, toggle } = usePush();
-  if (state === "loading" || state === "unavailable") return null;
+  // Hold the button's space while support is being checked (it's there in most browsers), so
+  // its arrival doesn't push the page down.
+  if (state === "loading") return <div aria-hidden="true" className="h-10" />;
+  if (state === "unavailable") return null;
   const on = state === "on";
   return (
     <div className="text-center">

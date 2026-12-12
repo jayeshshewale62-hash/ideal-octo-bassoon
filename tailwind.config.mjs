@@ -13,9 +13,9 @@ const config = {
         gold: "#FBBF24",
       },
       fontFamily: {
-        display: ["'Space Grotesk'", "system-ui", "sans-serif"],
-        mono: ["'JetBrains Mono'", "ui-monospace", "monospace"],
-        sans: ["Inter", "system-ui", "sans-serif"],
+        display: ["'Space Grotesk'", "'Space Grotesk Fallback'", "system-ui", "sans-serif"],
+        mono: ["'JetBrains Mono'", "'JetBrains Mono Fallback'", "ui-monospace", "monospace"],
+        sans: ["'Inter Variable'", "'Inter Fallback'", "system-ui", "sans-serif"],
       },
       letterSpacing: {
         tightest: "-0.03em",

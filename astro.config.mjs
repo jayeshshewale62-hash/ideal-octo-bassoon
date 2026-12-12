@@ -13,6 +13,8 @@ export default defineConfig({
   }),
   integrations: [react(), tailwind({ applyBaseStyles: false })],
   security: { checkOrigin: false },
+  // The stylesheet (~11 KB gzipped) goes inside the HTML: one round trip fewer before first paint.
+  build: { inlineStylesheets: "always" },
   vite: {
     build: { assetsInlineLimit: 0 },
     // React 19's browser server build needs MessageChannel, which Workers only expose on
