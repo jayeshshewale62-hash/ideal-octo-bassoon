@@ -88,8 +88,11 @@ export default function Header({
           )}
           {status !== "locked" && <PushBell />}
           <button
+            type="button"
             onClick={onToggleSound}
             aria-pressed={soundOn}
+            aria-label="Sound"
+            title={soundOn ? "Sound on" : "Sound off"}
             className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold transition ${
               soundOn
                 ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
@@ -101,6 +104,7 @@ export default function Header({
           </button>
           <a
             href="/rules"
+            aria-label="Rules"
             className="hidden h-8 items-center min-[440px]:inline-flex gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 text-xs font-semibold text-slate-300 transition hover:bg-white/10"
           >
             <BookOpen className="h-3.5 w-3.5" />
