@@ -11,6 +11,7 @@ import { markSabotageApplied } from "@/lib/cooldown";
 import { verifyStandardWebhook, WebhookVerificationError } from "@/lib/webhook";
 import { autoRefund, hasRefund, isCheckoutRef, recordRefundEvent, RetryableRefundError, type RefundReason } from "@/lib/refunds";
 import { VIA_RE } from "@/lib/referral";
+import { submitIndexNow } from "@/lib/indexnow";
 
 interface DodoWebhook {
   type?: string;
@@ -157,6 +158,15 @@ export const POST: APIRoute = async ({ locals, request }) => {
           .run()
           .then(() => undefined)
           .catch((err) => console.error("[webhook] referral", err)),
+      );
+    }
+    // A save creates a new public savior page: ask the IndexNow search engines to crawl it (never affects the response).
+    if (input.kind !== "sabotage" && result.status === "applied" && result.saviorId && !cfg.demo) {
+      waitUntil(
+        locals,
+        submitIndexNow(cfg.appUrl, [`${cfg.appUrl}/savior/${result.saviorId}`, `${cfg.appUrl}/`])
+          .then((r) => { if (!r.ok) console.warn("[webhook] indexnow", r.status); })
+          .catch((err) => console.error("[webhook] indexnow", err)),
       );
     }
     const vapid = vapidFromEnv((locals.runtime?.env ?? {}) as Env);

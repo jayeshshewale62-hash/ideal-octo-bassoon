@@ -35,6 +35,7 @@ const ERRORS: Record<string, string> = {
   bad: "That action wasn't valid.",
   missing: "That listing doesn't exist.",
   db: "Database unavailable.",
+  indexnow: "IndexNow submission failed (see the Pages logs).",
 };
 const fmt = (ms: number) => (ms ? new Date(ms).toISOString().replace("T", " ").slice(0, 16) + " UTC" : "");
 const age = (ms: number) => {
@@ -61,7 +62,16 @@ const age = (ms: number) => {
     </div>
 
     {error && ERRORS[error] && <p class="mt-6 rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">{ERRORS[error]}</p>}
-    {authed && done && <p class="mt-6 rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">Done: {done.split(":")[0]} {done.split(":")[1]}.</p>}
+    {authed && done && <p class="mt-6 rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">{done.startsWith("indexnow:") ? `Sent ${done.split(":")[1]} URLs from the sitemap to IndexNow (Bing, Yandex, Seznam, Naver, Yep).` : `Done: ${done.split(":")[0]} ${done.split(":")[1]}.`}</p>}
+
+    {
+      authed && (
+        <form method="post" action="/api/admin/indexnow" class="glass mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
+          <p class="text-sm text-slate-300">Search engines: send every URL in the sitemap to IndexNow. New savior pages are sent automatically.</p>
+          <button class="rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2 text-sm font-semibold text-emerald-100 hover:bg-emerald-500/25">Submit sitemap</button>
+        </form>
+      )
+    }
 
     {
       !secret && (
