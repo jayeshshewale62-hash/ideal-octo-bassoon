@@ -1,6 +1,6 @@
-// Who stands where (first 10 s): the saver and the saboteur in front of the board, a crowd behind them in the street,
-// everybody watching the board. Times come from the voice (T / W), so a new voice re-times the acting automatically.
-import {TOTAL, shotAt, oldF, realOf, T, type V3} from '../../engine/core/clock';
+// Who stands where: the saver and the saboteur in front of the board, a big crowd behind them in the street,
+// everybody watching the board; at 3 a.m. only the friend who laughed is left. Times come from the voice (T / W), so a new voice re-times the acting automatically.
+import {TOTAL, shotAt, oldF, realOf, T, SHOT_REAL as R, type V3} from '../../engine/core/clock';
 import {autoGaze} from '../../engine/core/staging';
 import {PersonP, seq} from '../../engine/chars/rig';
 import type {CarP, MeterP, Things} from '../../engine/kits/downtown/street';
@@ -8,14 +8,15 @@ import type {CartP} from '../../engine/kits/grocery/store';
 import type {Who} from '../../engine/chars/charparts';
 import {townSolids} from '../../engine/kits/downtown/townData';
 const SOL = townSolids();
-import {BOARD_FACE, SAVER, SABOTEUR, throwAt} from './plan';
+import {BOARD_FACE, SAVER, SABOTEUR, COP, GRANNY, throwAt, throwAfter, landAfter} from './plan';
+import type {FrontPageP} from '../../engine/kits/downtown/frontpage';
 export {TOTAL, shotAt, oldF};
 export type Stage = {people: PersonP[]; carts: CartP[]; extra: string[]; cars: CarP[]; meters: MeterP[]; things: Things; clock: number; nStoryCars: number};
 
 const CROWD: [Who, V3, 'idle' | 'think' | 'lookSide' | 'cross'][] = [
   // two wings on the sidewalk + parking lane, a clear corridor in the middle for the camera
-  ['grandma', [-2.7, 0, 8.6], 'idle'], ['kid', [-3.3, 0, 9.5], 'idle'], ['woman', [-4.4, 0, 8.9], 'think'], ['rancher', [-4.0, 0, 10.6], 'lookSide'], ['man', [-5.2, 0, 10.0], 'cross'],
-  ['cop', [2.9, 0, 8.7], 'cross'], ['youngwoman', [3.6, 0, 9.7], 'idle'], ['magee', [4.6, 0, 8.8], 'think'], ['preacher', [4.4, 0, 10.8], 'idle'], ['goldman', [6.0, 0, 11.4], 'idle'],
+  ['grandma', GRANNY, 'idle'], ['kid', [-3.3, 0, 9.5], 'idle'], ['woman', [-4.4, 0, 8.9], 'think'], ['rancher', [-4.0, 0, 10.6], 'lookSide'], ['man', [-5.2, 0, 10.0], 'cross'],
+  ['cop', COP, 'cross'], ['youngwoman', [3.6, 0, 9.7], 'idle'], ['magee', [4.6, 0, 8.8], 'think'], ['preacher', [4.4, 0, 10.8], 'idle'], ['goldman', [6.0, 0, 11.4], 'idle'],
   ['shopper', [-5.6, 0, 8.7], 'idle'],
 ];
 // the big crowd: a jittered grid that fills the street and the far sidewalk (deterministic), leaving the camera corridor
@@ -43,28 +44,68 @@ export const MOB: [Who, V3, number, boolean][] = (() => {
   return o;
 })();
 const s30 = (sec: number) => Math.round(sec * 30);
+/** the kid with the newspaper steps into the open from the twist on */
+export const KID_AT: V3 = [-3.2, 0, 11.0];
+export const FRIEND_NIGHT: V3 = [-0.6, 0, 7.7];
+/** the two friends step into the open street for their scene */
+const FRIENDS: Record<string, V3> = {woman: [-0.65, 0, 11.5], man: [0.55, 0, 11.7]};
+const PAGE = {mast: 'THE DAILY COUNTDOWN', head: 'SAVED!'};
 
 export function stage(f: number): Stage {
-  const t = realOf(f / 30), P: PersonP[] = [];
-  const look: V3 = BOARD_FACE;
-  // the saver: worried -> tosses his coin -> cheers when the board jumps to 60:00
-  const tSave = throwAt(0), tLand = T('save', 'two') + 0.12;
-  P.push({who: 'youngman', p: SAVER, ...seq(f, [[0, 'idle', 'worried'], [s30(tSave - 0.15), 'present', 'surprised'], [s30(tLand + 0.05), 'cheer', 'grin'], [s30(tLand + 1.3), 'idle', 'happy']]), gaze: look});
-  // the saboteur: smug, flicks his coin, proud of the damage
-  const tSab = throwAt(1), tHit = T('kill', 'one');
-  P.push({who: 'shopper2', p: SABOTEUR, ...seq(f, [[0, 'idle', 'smug'], [s30(tSab - 0.12), 'point', 'smirk'], [s30(tHit + 0.1), 'proud', 'smug']]), gaze: look});
-  // the crowd: watching; a gasp when five minutes vanish
-  CROWD.forEach(([who, p, act], i) => {
-    const gasp = t > tHit + 0.05 + (i % 3) * 0.06 && t < tHit + 1.6;
-    P.push({who, p, act, expr: gasp ? 'shock' : t > tLand && t < tHit ? 'happy' : i % 2 ? 'neutral' : 'worried', gaze: look, seed: i * 7 + 3});
+  const t = realOf(f / 30), P: PersonP[] = [], shot = shotAt(f).name;
+  const look: V3 = BOARD_FACE, night = t >= R.friend;
+  if (night) {   // 3 a.m.: the friend who laughed, alone, tired, waiting for it to drop under a minute
+    P.push({who: 'man', p: FRIEND_NIGHT, ...seq(f, [[0, 'tired', 'tired'], [s30(T('friend', 'waiting')), 'think', 'worried']]), gaze: look});
+    return {people: P, carts: [], extra: [], cars: [], meters: [], things: {}, clock: 3 + f / 30 / 3600, nStoryCars: 0};
+  }
+  // beats (real seconds)
+  const tLand = T('save', 'two') + 0.12, tHit = T('kill', 'one');
+  const hits = [tHit, T('rules', 'five'), T('drain', 'five'), T('drain', 'another') + 0.1, T('drain', 'ten') + 0.2];
+  const saves = [tLand, T('rules', 'sixty'), landAfter('save', R.save9)];
+  const sinceHit = Math.min(...hits.map((h) => t >= h ? t - h : 99)), sinceSave = Math.min(...saves.map((h) => t >= h ? t - h : 99));
+  const dead = t >= T('dies', 'zero') && t < R.laugh, scared = t >= R.gone && t < landAfter('save', R.save9), bigWin = t >= landAfter('save', R.save9);
+  const mood = (i: number, base: 'neutral' | 'worried' = 'neutral') => (sinceHit < 1.4 || dead ? 'shock' : sinceSave < 1.6 || bigWin ? 'grin' : scared ? 'worried' : base);
+
+  // the saver: worried -> tosses his coin -> cheers; again at 0:09
+  const sv0 = throwAt(0), sv2 = throwAfter('save', R.save9), sv2L = landAfter('save', R.save9);
+  P.push({who: 'youngman', p: SAVER, ...seq(f, [[0, 'idle', 'worried'], [s30(sv0 - 0.15), 'present', 'surprised'], [s30(tLand + 0.05), 'cheer', 'grin'], [s30(tLand + 1.3), 'idle', 'happy'],
+    [s30(R.gone), 'idle', 'worried'], [s30(sv2 - 0.2), 'present', 'surprised'], [s30(sv2L + 0.05), 'cheer', 'grin'], [s30(sv2L + 1.6), 'proud', 'proud']]), gaze: look});
+  // the saboteur: smug, flicks his coin, proud of the damage; shocked when it is saved at the end
+  const tSab = throwAt(1);
+  P.push({who: 'shopper2', p: SABOTEUR, ...seq(f, [[0, 'idle', 'smug'], [s30(tSab - 0.12), 'point', 'smirk'], [s30(tHit + 0.1), 'proud', 'smug'], [s30(sv2L), 'slump', 'shock']]), gaze: look});
+  // the named crowd
+  const tCop = throwAfter('sab', T('drain', 'five') - 0.01), tGran = throwAfter('sab', T('drain', 'another'));
+  CROWD.forEach(([who, p0, act], i) => {
+    let p = p0, A: PersonP = {who, p, act, expr: mood(i, i % 2 ? 'neutral' : 'worried'), gaze: look, seed: i * 7 + 3};
+    if (who === 'woman' && shot === 'laugh') A = {...A, p: FRIENDS.woman, ...seq(f - s30(R.laugh), [[0, 'cheer', 'grin'], [s30(T('laugh', 'who') - R.laugh), 'talk', 'smug'], [s30(T('laugh', 'someone') - R.laugh), 'cross', 'smirk']]), gaze: [0.55, 1.5, 11.7]};
+    if (who === 'man' && shot === 'laugh') A = {...A, p: FRIENDS.man, ...seq(f - s30(R.laugh), [[0, 'cheer', 'grin'], [s30(T('laugh', 'who') - R.laugh), 'cross', 'smirk'], [s30(T('laugh', 'someone') - R.laugh), 'shrug', 'smug']]), gaze: [-0.65, 1.5, 11.5]};
+    if (who === 'cop' && t > tCop - 0.4 && t < tCop + 1.2) A = {...A, act: t < tCop + 0.25 ? 'point' : 'proud', expr: 'smirk'};
+    if (who === 'grandma' && t > tGran - 0.4 && t < tGran + 1.2) A = {...A, act: t < tGran + 0.25 ? 'point' : 'proud', expr: 'smug'};
+    if (who === 'kid' && t >= R.twist) A = {...A, p: KID_AT, act: 'present', expr: 'grin'};
+    if (bigWin && i % 2 === 0) A.act = 'cheer';
+    P.push(A);
   });
-  const isWide = shotAt(f).name === 'world';
+  // the mob
+  const wideNow = shot === 'world' || (shot === 'gone' && t >= T('gone', 'whole') - 0.1) || (shot === 'face' && t >= T('face', 'every') - 0.1);
   MOB.forEach(([who, p, n, wideOnly], i) => {
-    if (wideOnly && !isWide) return;
-    const d = rnd(n + 11) * 0.35, cheer = t > tLand + d && t < tLand + 1.0 + d && rnd(n + 5) < 0.45, gasp = t > tHit + 0.05 + d && t < tHit + 1.5;
+    if (wideOnly && !wideNow) return;
+    const d = rnd(n + 11) * 0.35, cheer = (sinceSave > d && sinceSave < 1.0 + d && rnd(n + 5) < 0.45) || (bigWin && rnd(n + 5) < 0.6 && t - sv2L > d && t - sv2L < 2.2 + d);
     const idle = (['idle', 'idle', 'think', 'cross', 'lookSide'] as const)[Math.floor(rnd(n + 13) * 5)];
-    P.push({who, p, act: cheer ? 'cheer' : idle, expr: gasp ? 'shock' : cheer ? 'grin' : rnd(n + 17) < 0.5 ? 'worried' : 'neutral', gaze: look, seed: 40 + i * 3});
+    const paper = shot === 'face' && rnd(n + 23) < 0.4;
+    P.push({who, p, act: paper ? 'present' : cheer ? 'cheer' : dead && rnd(n + 3) < 0.4 ? 'slump' : idle, expr: mood(i, rnd(n + 17) < 0.5 ? 'worried' : 'neutral'), gaze: look, seed: 40 + i * 3});
   });
   autoGaze(P, []);
   return {people: P, carts: [], extra: [], cars: [], meters: [], things: {}, clock: 9 + f / 30 / 120, nStoryCars: 0};
+}
+
+/** newspapers in the world at frame f: the kid's front page (a "?" before the save, the saver's face after) + papers held up across the crowd */
+export function papersAt(f: number): FrontPageP[] {
+  const t = realOf(f / 30); if (t < R.twist || t >= R.friend) return [];
+  const face = t >= R.face, name = face ? '@YOUR_NAME' : 'YOUR NAME HERE', sub = face ? 'youtube.com/@yourchannel' : '+ YOUR CHANNEL';
+  const o: FrontPageP[] = [{p: [KID_AT[0] + 0.5, 0.8, KID_AT[2] + 0.3], h: 0.62, ...PAGE, name, sub, face}];
+  if (shotAt(f).name === 'face') MOB.forEach(([, p, n, wideOnly]) => {
+    if (rnd(n + 23) >= 0.4 || (wideOnly && t < T('face', 'every') - 0.1)) return;
+    o.push({p: [p[0], 1.55, p[2] + 0.3], h: 0.55, ...PAGE, name, sub, face: true});
+  });
+  return o;
 }

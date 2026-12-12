@@ -18,6 +18,8 @@ export type BoardP = {
   /** a "-5:00" style tag popping out of the display (0 = hidden, 0..1 = pop progress) */
   tag?: {text: string; col: string; k: number};
   name: string; left: [string, string]; right: [string, string];
+  /** optional text shown instead of MM:SS (e.g. an end card) */
+  label?: string;
 };
 export const BOARD_W = 3.0, BOARD_H = 1.31, BOARD_Y = 3.55, POST_X = 1.35;
 
@@ -63,7 +65,7 @@ export const CountdownBoard: React.FC<{b: BoardP}> = ({b}) => {
   }), [b.name, b.left.join(), b.right.join()]);
   const disp = useMemo(() => new THREE.MeshBasicMaterial({toneMapped: false}), []);
   const tagM = useMemo(() => new THREE.MeshBasicMaterial({transparent: true, toneMapped: false}), []);
-  disp.map = displayTex(mmss(b.sec), b.col); const fl = b.flash ?? 0; disp.color.setScalar(1.25 + 1.6 * fl); disp.needsUpdate = true;
+  disp.map = displayTex(b.label ?? mmss(b.sec), b.col); const fl = b.flash ?? 0; disp.color.setScalar(1.25 + 1.6 * fl); disp.needsUpdate = true;
   const W = BOARD_W, H = BOARD_H, Y = BOARD_Y, tk = b.tag?.k ?? 0;
   if (b.tag && tk > 0) { tagM.map = tagTex(b.tag.text, b.tag.col); tagM.opacity = Math.min(1, tk * 4) * (tk > 0.75 ? (1 - tk) * 4 : 1); tagM.needsUpdate = true; }
   const ts = 0.6 + 0.5 * Math.min(1, tk * 3);
