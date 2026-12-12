@@ -68,7 +68,7 @@ def email(row):
     subject = f"60-minute clock idea for {name}"
     body = (f"Hey {name},\n\n"
             f"I built a weird live internet experiment called Don't Let It Die \u2014 a single 60-minute countdown shared by "
-            f"the entire world. Anyone can pay $2 to save the clock or $1 to sabotage it, and if it hits 00:00, it's gone.\n\n"
+            f"the entire world. Anyone can pay $2 to save the clock or $1 to sabotage it, and if it hits 00:00, the season dies.\n\n"
             f"Saw your {plat} stuff and thought it'd fit a quick video or stream bit: {angle}\n\n"
             f"No sponsor script, no strings \u2014 just wanted to see if your community can keep it alive (or kill it faster):\n"
             f"{URL}\n\n"

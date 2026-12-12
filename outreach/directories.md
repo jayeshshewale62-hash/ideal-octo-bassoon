@@ -22,7 +22,7 @@ visitors, and spammy backlinks can hurt your Google ranking.
 > The internet's 60-minute clock. Don't let it die.
 
 **Alternative taglines**
-> One global countdown. $2 resets it. If it hits zero, it's gone.
+> One global countdown. $2 resets it. If it hits zero, the season dies.
 > A live countdown the whole internet keeps alive, or kills.
 
 **Short description (≤ 160 chars)**
