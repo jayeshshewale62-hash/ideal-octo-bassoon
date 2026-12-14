@@ -15,7 +15,7 @@ import { getSavior } from "@/lib/db";
 import { buildDemoSnapshot, demoSavior } from "@/lib/demo";
 import { formatCount, formatDuration, formatMMSS, formatUSD } from "@/lib/format";
 import { PLATFORM_LABEL } from "@/lib/platforms";
-import { profileJsonLd } from "@/lib/seo";
+import { saviorSchema } from "@/lib/schema";
 import type { Savior } from "@/lib/types";
 
 const cfg = getConfig(Astro.locals);
@@ -73,7 +73,7 @@ const tweet = s
   path={`/savior/${id}`}
   ogType="profile"
   noindex={!s}
-  jsonLd={s ? [profileJsonLd(cfg.appUrl, s)] : []}
+  schema={s ? saviorSchema(cfg.appUrl, s) : undefined}
 >
   <Backdrop tone={s?.is_mega || finalSavior ? "gold" : "emerald"} />
   <SiteHeader />

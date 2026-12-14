@@ -3,7 +3,13 @@ import Backdrop from "@/components/Backdrop.astro";
 import SiteFooter from "@/components/SiteFooter.astro";
 import SiteHeader from "@/components/SiteHeader.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import { getConfig } from "@/lib/config";
+import { webPageSchema } from "@/lib/schema";
 
+const { appUrl } = getConfig(Astro.locals);
+const title = "Rules — How the 60-Minute Clock Works | dontletitdie.online";
+const description =
+  "The rules of dontletitdie.online: $2 resets the internet's clock to 60:00, $10 claims the gold Mega Savior crown, $1 sabotages 5 minutes off with a 10-second panic floor. If it hits zero the season ends and a new one begins.";
 Astro.response.headers.set("Cache-Control", "public, max-age=300, s-maxage=3600");
 
 const rules = [
@@ -18,9 +24,10 @@ const rules = [
 ---
 
 <BaseLayout
-  title="Rules — How the 60-Minute Clock Works | dontletitdie.online"
-  description="The rules of dontletitdie.online: $2 resets the internet's clock to 60:00, $10 claims the gold Mega Savior crown, $1 sabotages 5 minutes off with a 10-second panic floor. If it hits zero the season ends and a new one begins."
+  title={title}
+  description={description}
   path="/rules"
+  schema={webPageSchema(appUrl, { path: "/rules", name: "Rules", title, description })}
 >
   <Backdrop />
   <SiteHeader />

@@ -10,7 +10,8 @@ import "@/styles/global.css";
 import clockFont from "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-800-normal.woff2?url";
 
 import { getConfig } from "@/lib/config";
-import { DEFAULT_DESCRIPTION, SITE_NAME, ldJson } from "@/lib/seo";
+import { DEFAULT_DESCRIPTION, SITE_NAME } from "@/lib/seo";
+import { serializeSchema, type Schema } from "@/lib/schema";
 
 interface Props {
   title: string;
@@ -21,7 +22,8 @@ interface Props {
   /** og:url when it should differ from the canonical URL (live previews use a cache-busting ?t=). */
   ogUrl?: string;
   ogType?: "website" | "profile" | "article";
-  jsonLd?: unknown[];
+  /** Schema.org JSON-LD for this page (see lib/schema.ts), rendered in <head>. */
+  schema?: Schema;
   noindex?: boolean;
 }
 
@@ -34,7 +36,7 @@ const {
   ogImageAlt = "dontletitdie.online — the internet's 60-minute clock",
   ogUrl,
   ogType = "website",
-  jsonLd = [],
+  schema,
   noindex = false,
 } = Astro.props;
 const canonical = `${appUrl}${path === "/" ? "/" : path.replace(/\/+$/, "")}`;
@@ -105,7 +107,7 @@ const canonical = `${appUrl}${path === "/" ? "/" : path.replace(/\/+$/, "")}`;
 
     <link rel="preload" href={clockFont} as="font" type="font/woff2" crossorigin />
 
-    {jsonLd.map((d) => <script type="application/ld+json" set:html={ldJson(d)} />)}
+    {schema && <script type="application/ld+json" set:html={serializeSchema(schema)} />}
   </head>
   <body class="min-h-dvh bg-obsidian font-sans text-slate-200 antialiased">
     <!-- Google Tag Manager (noscript) -->

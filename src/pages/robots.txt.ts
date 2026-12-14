@@ -13,7 +13,7 @@ const SEARCH_AND_ANSWER = [
   "Googlebot", "Bingbot", "DuckDuckBot", "Applebot",
   "OAI-SearchBot", "ChatGPT-User",          // OpenAI: ChatGPT search + user-requested fetches
   "PerplexityBot", "Perplexity-User",       // Perplexity
-  "Claude-SearchBot", "Claude-User",        // Anthropic
+  "Claude-SearchBot", "Claude-User", "Claude-Web", // Anthropic (Claude-Web: older user-fetch agent name)
   "DuckAssistBot", "MistralAI-User",
 ];
 const TRAINING = [
@@ -25,9 +25,15 @@ const TRAINING = [
   "Meta-ExternalAgent",
 ];
 const CLOSED = ["/api/", "/go/", "/admin/"];
+// Spelled out for crawlers that only follow explicit Allow lines; `Allow: /` already covers them.
+const PUBLIC = ["/", "/creators", "/rules", "/moderation", "/savior/", "/llms.txt"];
 
 const group = (agents: string[], allow: boolean) =>
-  [...agents.map((a) => `User-agent: ${a}`), allow ? "Allow: /" : "Disallow: /", ...CLOSED.map((p) => `Disallow: ${p}`)].join("\n");
+  [
+    ...agents.map((a) => `User-agent: ${a}`),
+    ...(allow ? PUBLIC.map((p) => `Allow: ${p}`) : ["Disallow: /"]),
+    ...CLOSED.map((p) => `Disallow: ${p}`),
+  ].join("\n");
 
 export const GET: APIRoute = ({ locals }) => {
   const { appUrl } = getConfig(locals);

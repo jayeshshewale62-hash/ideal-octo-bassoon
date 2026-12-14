@@ -2,6 +2,7 @@ import type { APIRoute } from "astro";
 import { getConfig } from "@/lib/config";
 import { listSitemapSaviors } from "@/lib/db";
 import { DEMO_SAVIOR_IDS } from "@/lib/demo";
+import { PAGE_UPDATED } from "@/lib/schema";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -19,15 +20,20 @@ export const GET: APIRoute = async ({ locals }) => {
     }
   }
 
+  // Static pages: <lastmod> is the date their content last changed (lib/schema.ts PAGE_UPDATED).
+  const page = (path: string, changefreq: string, priority: string) => {
+    const updated = PAGE_UPDATED[path];
+    return `<url><loc>${esc(cfg.appUrl + path)}</loc>${updated ? `<lastmod>${updated}</lastmod>` : ""}<changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`;
+  };
   const urls = [
     `<url><loc>${esc(cfg.appUrl)}/</loc><lastmod>${now}</lastmod><changefreq>always</changefreq><priority>1.0</priority></url>`,
-    `<url><loc>${esc(cfg.appUrl)}/rules</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>`,
-    `<url><loc>${esc(cfg.appUrl)}/creators</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>`,
-    `<url><loc>${esc(cfg.appUrl)}/terms</loc><changefreq>yearly</changefreq><priority>0.2</priority></url>`,
-    `<url><loc>${esc(cfg.appUrl)}/contact</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>`,
-    `<url><loc>${esc(cfg.appUrl)}/refund</loc><changefreq>yearly</changefreq><priority>0.2</priority></url>`,
-    `<url><loc>${esc(cfg.appUrl)}/moderation</loc><changefreq>yearly</changefreq><priority>0.3</priority></url>`,
-    `<url><loc>${esc(cfg.appUrl)}/privacy</loc><changefreq>yearly</changefreq><priority>0.2</priority></url>`,
+    page("/creators", "monthly", "0.7"),
+    page("/rules", "monthly", "0.6"),
+    page("/moderation", "yearly", "0.3"),
+    page("/terms", "yearly", "0.2"),
+    page("/refund", "yearly", "0.2"),
+    page("/privacy", "yearly", "0.2"),
+    page("/contact", "yearly", "0.3"),
     ...saviors.map(
       (s) =>
         `<url><loc>${esc(`${cfg.appUrl}/savior/${s.id}`)}</loc><lastmod>${new Date(s.lastmod).toISOString()}</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>`,

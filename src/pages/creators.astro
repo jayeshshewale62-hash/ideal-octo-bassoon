@@ -6,6 +6,11 @@ import NotifyForm from "@/components/NotifyForm";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getConfig } from "@/lib/config";
 import { getSnapshot } from "@/lib/db";
+import { webPageSchema } from "@/lib/schema";
+
+const title = "Promote your page for $2 — dontletitdie.online for creators";
+const description =
+  "Put your YouTube, Twitch, TikTok, Instagram or X on the homepage of the internet's 60-minute clock for $2. Your link, your video, your message, and a profile page that stays forever.";
 
 const cfg = getConfig(Astro.locals);
 // Before launch, show the launch list with its live count (so keep the cache short).
@@ -46,9 +51,10 @@ const faq = [
 ---
 
 <BaseLayout
-  title="Promote your page for $2 — dontletitdie.online for creators"
-  description="Put your YouTube, Twitch, TikTok, Instagram or X on the homepage of the internet's 60-minute clock for $2. Your link, your video, your message, and a profile page that stays forever."
+  title={title}
+  description={description}
   path="/creators"
+  schema={webPageSchema(cfg.appUrl, { path: "/creators", name: "For creators", title, description })}
 >
   <Backdrop />
   <SiteHeader />

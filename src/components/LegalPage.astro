@@ -3,6 +3,8 @@ import Backdrop from "@/components/Backdrop.astro";
 import SiteFooter from "@/components/SiteFooter.astro";
 import SiteHeader from "@/components/SiteHeader.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import { getConfig } from "@/lib/config";
+import { webPageSchema } from "@/lib/schema";
 
 interface Props {
   title: string;
@@ -10,12 +12,16 @@ interface Props {
   description: string;
   path: string;
   updated: string;
+  /** Breadcrumb name. Pages that pass it get WebPage + BreadcrumbList JSON-LD. */
+  crumb?: string;
 }
-const { title, heading, description, path, updated } = Astro.props;
+const { title, heading, description, path, updated, crumb } = Astro.props;
+const { appUrl } = getConfig(Astro.locals);
+const schema = crumb ? webPageSchema(appUrl, { path, name: crumb, title, description }) : undefined;
 Astro.response.headers.set("Cache-Control", "public, max-age=300, s-maxage=3600");
 ---
 
-<BaseLayout title={title} description={description} path={path}>
+<BaseLayout title={title} description={description} path={path} schema={schema}>
   <Backdrop />
   <SiteHeader />
   <main id="main" class="relative z-10 mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-16">

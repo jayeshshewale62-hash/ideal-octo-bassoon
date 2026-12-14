@@ -8,7 +8,8 @@ import { getSnapshot } from "@/lib/db";
 import { buildDemoSnapshot } from "@/lib/demo";
 import { formatMMSS } from "@/lib/format";
 import { liveOgAlt, liveOgImage, liveOgKey } from "@/lib/og";
-import { DEFAULT_DESCRIPTION, faqJsonLd, webAppJsonLd } from "@/lib/seo";
+import { homeSchema } from "@/lib/schema";
+import { DEFAULT_DESCRIPTION } from "@/lib/seo";
 
 const cfg = getConfig(Astro.locals);
 const snapshot = cfg.demo ? buildDemoSnapshot(Date.now()) : await getSnapshot(cfg.db!, Date.now(), cfg.waitlistGoal);
@@ -46,7 +47,7 @@ const description = paused
   ogImage={liveOgImage(cfg.appUrl, ogKey)}
   ogImageAlt={liveOgAlt(ogKey)}
   ogUrl={ogUrl}
-  jsonLd={[webAppJsonLd(cfg.appUrl), faqJsonLd()]}>
+  schema={homeSchema(cfg.appUrl)}>
   <Experience client:load initial={snapshot} appUrl={cfg.appUrl}>
     <Faq />
   </Experience>
