@@ -1,6 +1,7 @@
 ---
 import Experience from "@/components/Experience";
 import Faq from "@/components/Faq.astro";
+import HowItWorks from "@/components/HowItWorks.astro";
 import SiteFooter from "@/components/SiteFooter.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getConfig } from "@/lib/config";
@@ -49,6 +50,7 @@ const description = paused
   ogUrl={ogUrl}
   schema={homeSchema(cfg.appUrl)}>
   <Experience client:load initial={snapshot} appUrl={cfg.appUrl}>
+    <HowItWorks />
     <Faq />
   </Experience>
   <SiteFooter />

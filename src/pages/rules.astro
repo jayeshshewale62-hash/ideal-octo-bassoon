@@ -3,6 +3,7 @@ import Backdrop from "@/components/Backdrop.astro";
 import SiteFooter from "@/components/SiteFooter.astro";
 import SiteHeader from "@/components/SiteHeader.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
+import PricingTable from "@/components/PricingTable.astro";
 import { getConfig } from "@/lib/config";
 import { webPageSchema } from "@/lib/schema";
 
@@ -52,6 +53,9 @@ const rules = [
           ))
         }
       </ul>
+
+      <h2>Pricing and actions</h2>
+      <PricingTable class="!mt-4" />
 
       <h2>Fair play &amp; payments</h2>
       <ul>
