@@ -1,6 +1,5 @@
 import { motion } from "framer-motion";
-import { ArrowUpRight, Flame, Trophy } from "lucide-react";
-import { useNowSec } from "@/lib/clock-store";
+import { ArrowUpRight, Trophy } from "lucide-react";
 import { formatDuration } from "@/lib/format";
 import { BADGES, earnedBadges } from "@/lib/badges";
 import type { Savior } from "@/lib/types";
@@ -37,56 +36,11 @@ const TIERS = [
   },
 ];
 
-function RecordProgress({ current, record, locked, endAt }: { current: Savior; record: number; locked: boolean; endAt: number }) {
-  const nowSec = useNowSec();
-  const end = locked ? endAt : nowSec * 1000;
-  const held = Math.max(0, (end - current.claimed_at_ms) / 1000);
-  const pct = record > 0 ? Math.min(100, (held / record) * 100) : 100;
-  const beating = held > record;
-  return (
-    <div className="glass mt-4 rounded-2xl p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span className="text-slate-400">
-          <span className="font-semibold text-white">@{current.handle}</span> vs. the #1 survival record
-        </span>
-        <span className={`inline-flex items-center gap-1 font-mono font-extrabold ${beating ? "text-amber-300" : "text-slate-300"}`}>
-          {beating && <Flame className="h-3.5 w-3.5" />}
-          {beating ? "NEW RECORD PACE" : `${pct.toFixed(0)}%`}
-        </span>
-      </div>
-      <div className="mt-2.5 h-2.5 overflow-hidden rounded-full bg-white/[0.06]">
-        <motion.div
-          className={`h-full rounded-full ${
-            beating
-              ? "bg-gradient-to-r from-amber-500 via-amber-300 to-yellow-100 shadow-[0_0_14px_rgba(251,191,36,.8)]"
-              : "bg-gradient-to-r from-emerald-600 to-emerald-300 shadow-[0_0_12px_rgba(16,185,129,.6)]"
-          }`}
-          animate={{ width: `${pct}%` }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-        />
-      </div>
-      <div className="mt-1.5 flex justify-between font-mono text-[10px] text-slate-500">
-        <span>{formatDuration(held)} held</span>
-        <span>record {formatDuration(record)}</span>
-      </div>
-    </div>
-  );
-}
-
-export default function HallOfFame({
-  saviors,
-  current,
-  locked,
-  endAt,
-}: {
-  saviors: Savior[];
-  current: Savior | null;
-  locked: boolean;
-  endAt: number;
-}) {
+// The live race against the #1 record is in the spotlight card (SaviorSpotlight › RecordChase).
+export default function HallOfFame({ saviors, className = "mx-auto w-full max-w-3xl px-3 sm:px-6" }: { saviors: Savior[]; className?: string }) {
   const podium = [1, 0, 2]; // silver · gold · bronze
   return (
-    <section id="hall-of-fame" aria-labelledby="hof-title" className="mx-auto w-full max-w-3xl px-3 sm:px-6">
+    <section id="hall-of-fame" aria-labelledby="hof-title" className={className}>
       <SectionTitle
         id="hof-title"
         kicker="Hall of fame"
@@ -150,7 +104,6 @@ export default function HallOfFame({
         })}
       </div>
       <div className="h-px w-full bg-gradient-to-r from-transparent via-white/20 to-transparent" />
-      {current && <RecordProgress current={current} record={saviors[0]?.held_seconds ?? 0} locked={locked} endAt={endAt} />}
     </section>
   );
 }

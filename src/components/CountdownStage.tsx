@@ -1,13 +1,15 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Crown, Hourglass, Lock, Megaphone, RotateCcw, Share2, Skull } from "lucide-react";
-import { memo, useEffect, useState, type ReactNode } from "react";
+import { Crown, Hourglass, Lock, Megaphone, RotateCcw, Skull } from "lucide-react";
+import { memo, useCallback, useEffect, useState, type ReactNode } from "react";
 import { statusFor, useClock, useClockStore } from "@/lib/clock-store";
-import { formatClock, formatCount } from "@/lib/format";
+import { formatClock, formatCount, formatMMSS } from "@/lib/format";
 import { CLOCK_DURATION_MS, REACTIONS, type ClockStatus, type Reaction } from "@/lib/types";
 import { formatWait, useSabotageCooldown } from "@/lib/sabotage-cooldown";
 import { liveShareUrl } from "@/lib/og";
 import RewardBadge from "./RewardBadge";
 import ShareMenu from "./ShareMenu";
+import { previewHandlers, ShareLiveClock, TimePreview, TugOfWar, type PreviewKind } from "./ArenaWidgets";
+import { trackShare } from "@/lib/share";
 
 export interface Floater {
   id: number;
@@ -154,6 +156,12 @@ function shareText(o: { status: ClockStatus; paused: boolean; awaiting: boolean;
   return "The internet's 60-minute clock is ticking. $2 resets it to 60:00 and puts you in the spotlight. Don't let it die 💣";
 }
 
+/** "Share Live Clock" post: the live time while the clock runs, otherwise the state-specific line. */
+function liveShareText(o: { status: ClockStatus; paused: boolean; awaiting: boolean; season: number }, remainingMs: number): string {
+  if (o.paused || o.awaiting || o.status === "locked") return shareText(o);
+  return `This website dies in ${formatMMSS(Math.ceil(remainingMs / 1000))} unless someone saves it for $2 — or shaves 5 minutes off for $1 💣`;
+}
+
 function ReactionDock({
   onReact,
   counts,
@@ -187,14 +195,27 @@ function ReactionDock({
  * "Shave 5:00 off" with the per-user cooldown: while it runs the button is disabled and shows the
  * wait. Its own component, so the once-a-second tick doesn't re-render the whole stage.
  */
-function SabotageButton({ onSabotage, disabled }: { onSabotage: () => void; disabled: boolean }) {
+function SabotageButton({
+  onSabotage,
+  disabled,
+  onPreview,
+}: {
+  onSabotage: () => void;
+  disabled: boolean;
+  onPreview: (k: PreviewKind | null) => void;
+}) {
   const wait = useSabotageCooldown();
   const cooling = wait > 0;
+  // Drop the preview the moment the button stops being usable.
+  useEffect(() => {
+    if (disabled || cooling) onPreview(null);
+  }, [disabled, cooling, onPreview]);
   return (
     <div className="order-2 flex flex-col sm:order-1">
       <button
         onClick={onSabotage}
         disabled={disabled || cooling}
+        {...previewHandlers("sabotage", onPreview, !disabled && !cooling)}
         aria-describedby={cooling ? "sabotage-cooldown" : undefined}
         className="arcade arcade-crimson h-14 w-full flex-col gap-0 text-[15px] sm:h-[72px] sm:text-base"
       >
@@ -244,6 +265,8 @@ export default function CountdownStage({
   onSabotage,
   onReact,
   appUrl,
+  totalSaves = 0,
+  totalSabotages = 0,
 }: {
   status: ClockStatus;
   paused?: boolean;
@@ -269,11 +292,24 @@ export default function CountdownStage({
   onReact: (e: Reaction) => void;
   /** Site URL for share links. */
   appUrl: string;
+  /** For the Saviors vs. Saboteurs bar. */
+  totalSaves?: number;
+  totalSabotages?: number;
 }) {
   const locked = status === "locked";
   const disabled = locked || paused;
   const rally = status === "critical" && !paused && !awaiting;
   const text = shareText({ status, paused, awaiting, season });
+  const store = useClockStore();
+  const [preview, setPreview] = useState<PreviewKind | null>(null);
+  useEffect(() => {
+    if (disabled) setPreview(null);
+  }, [disabled]);
+  const getLiveText = useCallback(
+    () => liveShareText({ status, paused, awaiting, season }, store.remaining()),
+    [status, paused, awaiting, season, store],
+  );
+  const onShared = useCallback((method: "native" | "copy") => trackShare(method, "clock"), []);
   return (
     <section
       aria-labelledby="hero-title"
@@ -345,6 +381,11 @@ export default function CountdownStage({
 
         <Clock />
 
+        {/* Hover/focus preview of what a buy button does to the clock */}
+        <div className="pointer-events-none absolute left-1/2 top-0 z-30 -translate-x-1/2 -translate-y-[85%] sm:left-auto sm:right-[6%] sm:translate-x-0 sm:-translate-y-1/2">
+          <TimePreview kind={preview} />
+        </div>
+
         {/* Sabotage delta badges */}
         <div className="pointer-events-none absolute right-[4%] top-0 sm:right-[10%]">
           <AnimatePresence>
@@ -394,7 +435,7 @@ export default function CountdownStage({
         )}
       </div>
 
-      <div className="mt-4 w-full sm:mt-7">
+      <div className="mt-3 w-full sm:mt-7">
         <div className="flex justify-center">
           <EnergyBar />
         </div>
@@ -425,20 +466,22 @@ export default function CountdownStage({
       </AnimatePresence>
 
       {/* Tactile arcade actions */}
-      <div className="mt-5 grid w-full max-w-2xl grid-cols-2 gap-x-3 gap-y-4 sm:mt-8 sm:grid-cols-[1fr_1.35fr_1fr] sm:gap-4">
+      <div className="mt-4 grid w-full max-w-2xl grid-cols-2 gap-x-3 gap-y-3 sm:mt-8 sm:grid-cols-[1fr_1.35fr_1fr] sm:gap-4">
         <button
           onClick={onSave}
           disabled={disabled}
+          {...previewHandlers("save", setPreview, !disabled)}
           className="arcade arcade-emerald order-1 col-span-2 h-16 text-[19px] sm:order-2 sm:col-span-1 sm:h-[72px] sm:text-xl"
         >
           <RotateCcw className="h-5 w-5" strokeWidth={3} />
           Reset to 60:00
           <span className="rounded-lg bg-black/20 px-1.5 py-0.5 font-mono text-base">$2</span>
         </button>
-        <SabotageButton onSabotage={onSabotage} disabled={disabled || awaiting} />
+        <SabotageButton onSabotage={onSabotage} disabled={disabled || awaiting} onPreview={setPreview} />
         <button
           onClick={onMega}
           disabled={disabled}
+          {...previewHandlers("save", setPreview, !disabled)}
           className="arcade arcade-gold order-3 h-14 flex-col gap-0 text-[15px] sm:h-[72px] sm:text-base"
         >
           <span className="flex items-center gap-1.5">
@@ -450,17 +493,12 @@ export default function CountdownStage({
 
       {!locked && <RewardBadge onSave={onSave} onMega={onMega} disabled={disabled} />}
 
-      <div className="mt-5 flex flex-col items-center gap-3 sm:mt-8">
-        <ReactionDock onReact={onReact} counts={reactions} />
-        <ShareMenu
-          text={text}
-          url={liveShareUrl(appUrl)}
-          title="Don't let it die"
-          contentType="clock"
-          className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 text-sm font-semibold text-slate-200 transition hover:bg-white/[0.09] hover:text-white"
-        >
-          <Share2 className="h-4 w-4" /> Share the clock
-        </ShareMenu>
+      <div className="mt-3 flex w-full flex-col items-center gap-2 sm:mt-6 sm:gap-3">
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
+          <ReactionDock onReact={onReact} counts={reactions} />
+          <ShareLiveClock getText={getLiveText} url={liveShareUrl(appUrl)} onShared={onShared} />
+        </div>
+        <TugOfWar saves={totalSaves} sabotages={totalSabotages} />
       </div>
     </section>
   );

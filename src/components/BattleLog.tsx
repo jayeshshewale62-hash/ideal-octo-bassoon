@@ -12,10 +12,18 @@ const KIND = {
   sabotage: { tag: "💀 SABOTAGE", cls: "border-l-red-500 bg-red-500/[0.06]", tagCls: "text-red-300 bg-red-500/15" },
 } as const;
 
-export default function BattleLog({ events, onReport }: { events: BattleEvent[]; onReport?: (e: BattleEvent) => void }) {
+export default function BattleLog({
+  events,
+  onReport,
+  className = "mx-auto w-full max-w-3xl px-3 sm:px-6",
+}: {
+  events: BattleEvent[];
+  onReport?: (e: BattleEvent) => void;
+  className?: string;
+}) {
   const nowSec = useNowSec();
   return (
-    <section id="battle-log" aria-labelledby="log-title" className="mx-auto w-full max-w-3xl px-3 sm:px-6">
+    <section id="battle-log" aria-labelledby="log-title" className={`flex flex-col ${className}`}>
       <SectionTitle
         id="log-title"
         kicker="Realtime"
@@ -26,7 +34,7 @@ export default function BattleLog({ events, onReport }: { events: BattleEvent[];
           </span>
         }
       />
-      <div className="glass no-scrollbar max-h-[460px] overflow-y-auto rounded-3xl p-2 sm:p-3">
+      <div className="glass no-scrollbar max-h-[460px] overflow-y-auto rounded-3xl p-2 sm:p-3 lg:min-h-[320px] lg:max-h-none lg:flex-1 lg:basis-0">
         {events.length === 0 && <p className="p-6 text-center text-sm text-slate-500">No battles yet. Make history.</p>}
         <ul className="space-y-1.5">
           <AnimatePresence initial={false}>
@@ -48,7 +56,7 @@ export default function BattleLog({ events, onReport }: { events: BattleEvent[];
                     </span>
                     <PlatformGlyph platform={e.platform} className="h-3 w-3 shrink-0 text-slate-400" />
                     <span className="truncate font-semibold text-white">@{e.actor_handle}</span>
-                    <span className="ml-auto shrink-0 font-mono text-[10px] text-slate-500">
+                    <span className="ml-auto shrink-0 font-mono text-[10px] tabular-nums text-slate-500">
                       {formatAgo(e.created_at_ms, nowSec * 1000)}
                     </span>
                     {onReport && (
@@ -65,7 +73,7 @@ export default function BattleLog({ events, onReport }: { events: BattleEvent[];
                   </div>
                   <div className="mt-1 flex items-baseline justify-between gap-3">
                     <p className="min-w-0 truncate text-[13px] text-slate-300">{e.message || <span className="text-slate-600">—</span>}</p>
-                    <span className="shrink-0 font-mono text-[11px] text-slate-400">
+                    <span className="shrink-0 font-mono text-[11px] tabular-nums text-slate-400">
                       at <span className="font-extrabold text-white">{formatMMSS(e.remaining_sec_snapshot)}</span> left
                     </span>
                   </div>

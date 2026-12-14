@@ -15,6 +15,61 @@ function LiveBadges({ savior, endAt }: { savior: Savior; endAt: number | null })
   return <SaviorBadges earned={earnedBadges(savior, held)} size="xs" className="mt-1.5" />;
 }
 
+/**
+ * Live race against the #1 longest survivor: how long this savior has held the spotlight and how far
+ * they are from the record (the Hall of Fame only counts dethroned saviors, so the current one isn't in it).
+ */
+function RecordChase({ claimedAt, endAt, record, ended }: { claimedAt: number; endAt: number | null; record: number; ended: boolean }) {
+  const nowSec = useNowSec();
+  const held = Math.max(0, Math.floor(((endAt ?? nowSec * 1000) - claimedAt) / 1000));
+  const broke = record > 0 && held > record;
+  const pct = record > 0 ? Math.min(100, (held / record) * 100) : 100;
+  const heldTxt = <span className="font-mono font-extrabold tabular-nums text-white">{formatDuration(held)}</span>;
+  return (
+    <div className="relative mt-3">
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] text-slate-400">
+        <Timer className="h-4 w-4 shrink-0 text-slate-500" />
+        {broke ? (
+          <span className="font-mono text-[12px] font-extrabold tracking-wide text-amber-300 drop-shadow-[0_0_10px_rgba(251,191,36,.6)] sm:text-[13px]">
+            👑 NEW ALL-TIME RECORD HOLDER!
+          </span>
+        ) : (
+          <span>
+            {ended ? "Held for " : "Holding for "}
+            {heldTxt}
+            {record > 0 ? (
+              <>
+                {" "}
+                — <span className="font-mono font-extrabold tabular-nums text-emerald-300">{formatDuration(record - held)}</span>{" "}
+                {ended ? "short of #1" : "away from breaking #1"}
+              </>
+            ) : (
+              <> — no record yet, this hold sets the first one</>
+            )}
+          </span>
+        )}
+      </div>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.06]" role="presentation">
+        <motion.div
+          className={`h-full rounded-full ${
+            broke || record === 0
+              ? "bg-gradient-to-r from-amber-500 via-amber-300 to-yellow-100 shadow-[0_0_12px_rgba(251,191,36,.8)]"
+              : "bg-gradient-to-r from-emerald-600 to-emerald-300 shadow-[0_0_10px_rgba(16,185,129,.6)]"
+          }`}
+          initial={false}
+          animate={{ width: `${pct}%` }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
+        />
+      </div>
+      {broke && (
+        <div className="mt-1 text-[11px] text-slate-500">
+          Held {heldTxt}, beating the old record of <span className="font-mono tabular-nums">{formatDuration(record)}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function HoldTimer({ claimedAt, endAt }: { claimedAt: number; endAt: number | null }) {
   const nowSec = useNowSec();
   const end = endAt ?? nowSec * 1000;
@@ -55,8 +110,11 @@ export function SaviorCard({
   onKickOff,
   onVisit,
   onReport,
+  recordSec,
 }: {
   savior: Savior;
+  /** #1 longest-survivor hold (seconds): shows the live record chase. Leave out to show the plain hold timer. */
+  recordSec?: number;
   /** The season is over and this is its Final Savior. */
   locked?: boolean;
   endAt?: number | null;
@@ -103,6 +161,9 @@ export function SaviorCard({
         </div>
       </div>
 
+      {recordSec != null && !preview ? (
+        <RecordChase claimedAt={claimed} endAt={locked ? endAt : null} record={recordSec} ended={locked} />
+      ) : (
       <div className="relative mt-3 flex items-center gap-2 text-[13px] text-slate-400">
         <Timer className="h-4 w-4 text-slate-500" />
         {preview ? (
@@ -116,6 +177,7 @@ export function SaviorCard({
           </span>
         )}
       </div>
+      )}
 
       <blockquote
         className={`relative mt-4 border-l-2 pl-3.5 font-display text-lg font-bold leading-snug tracking-tight text-white sm:text-[22px] ${
@@ -140,7 +202,7 @@ export function SaviorCard({
         </span>
         {!preview && (
           <span>
-            Saved with <span className="font-mono font-extrabold text-white">{formatMMSS(savior.saved_with_sec)}</span> left
+            Saved with <span className="font-mono font-extrabold tabular-nums text-white">{formatMMSS(savior.saved_with_sec)}</span> left
           </span>
         )}
       </div>
@@ -215,6 +277,8 @@ export default function SaviorSpotlight(props: {
   onKickOff: () => void;
   onVisit: () => void;
   onReport?: (s: Savior) => void;
+  /** #1 longest-survivor hold, for the record chase. */
+  recordSec: number;
 }) {
   const { savior } = props;
   return (
@@ -237,6 +301,7 @@ export default function SaviorSpotlight(props: {
               onKickOff={props.onKickOff}
               onVisit={props.onVisit}
               onReport={props.onReport && !props.demo ? () => props.onReport!(savior) : undefined}
+              recordSec={props.recordSec}
             />
           </motion.div>
         ) : (

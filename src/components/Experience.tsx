@@ -657,25 +657,33 @@ export default function Experience({
           onSabotage={() => setSabotageOpen(true)}
           onReact={onReact}
           appUrl={appUrl}
+          totalSaves={snap.siteState.total_saves}
+          totalSabotages={snap.siteState.total_sabotages}
         />
 
-        <div className="mt-10 space-y-12 sm:mt-14 sm:space-y-16">
+        {/* Zone 2: the spotlight · Zone 3: the rivalry (podium beside the battle log on desktop) · Zone 4: the
+            season's numbers. The server-rendered How it works / pricing / FAQ (children) follow as zone 5. */}
+        <div className="mt-8 space-y-12 sm:mt-12 sm:space-y-14">
           <SaviorSpotlight
             savior={snap.currentSavior}
             locked={locked}
             endAt={expiresMs}
             demo={demo}
+            recordSec={snap.longestSurvivors[0]?.held_seconds ?? 0}
             onKickOff={() => setSaveModal({ open: true, tier: "save" })}
             onVisit={onVisit}
             onReport={(s) => setReportTarget({ type: "savior", id: s.id, label: `@${s.handle}'s spotlight` })}
           />
-          <HallOfFame saviors={snap.longestSurvivors} current={snap.currentSavior} locked={locked} endAt={expiresMs} />
-          <SeasonsArchive seasons={snap.pastSeasons ?? []} />
+          <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-8 lg:px-6">
+            <HallOfFame saviors={snap.longestSurvivors} className="mx-auto w-full max-w-3xl px-3 sm:px-6 lg:col-span-5 lg:max-w-none lg:px-0" />
+            <BattleLog
+              events={snap.recentEvents}
+              className="mx-auto w-full max-w-3xl px-3 sm:px-6 lg:col-span-7 lg:max-w-none lg:px-0"
+              onReport={demo ? undefined : (e) => setReportTarget({ type: "event", id: e.id, label: `@${e.actor_handle}'s battle log entry` })}
+            />
+          </div>
           <StatsStrip state={snap.siteState} />
-          <BattleLog
-            events={snap.recentEvents}
-            onReport={demo ? undefined : (e) => setReportTarget({ type: "event", id: e.id, label: `@${e.actor_handle}'s battle log entry` })}
-          />
+          <SeasonsArchive seasons={snap.pastSeasons ?? []} />
         </div>
         {children}
       </motion.main>
