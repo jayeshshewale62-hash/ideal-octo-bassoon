@@ -197,6 +197,117 @@ export function saviorSchema(appUrl: string, s: Savior): Schema {
   );
 }
 
+export type BlogPostMeta = {
+  slug: string;
+  title: string;
+  description: string;
+  published: Date;
+  updated?: Date;
+  keyword: string;
+  tags: string[];
+  image: string;
+  imageAlt: string;
+  wordCount: number;
+  faq: { q: string; a: string }[];
+};
+
+const blogPostingNode = (appUrl: string, p: BlogPostMeta): Node => {
+  const url = `${appUrl}/blog/${p.slug}`;
+  return {
+    "@type": "BlogPosting",
+    "@id": `${url}#article`,
+    url,
+    mainEntityOfPage: { "@id": `${url}#webpage` },
+    headline: p.title,
+    description: p.description,
+    image: { "@type": "ImageObject", url: p.image, width: 1200, height: 630, caption: p.imageAlt },
+    datePublished: p.published.toISOString(),
+    dateModified: (p.updated ?? p.published).toISOString(),
+    author: { "@id": ids(appUrl).org },
+    publisher: { "@id": ids(appUrl).org },
+    // Nodes defined on other pages are written out (with their @id) so this page's graph stands alone.
+    isPartOf: { "@type": "Blog", "@id": `${appUrl}/blog#blog`, name: `The ${SITE_NAME} blog`, url: `${appUrl}/blog` },
+    inLanguage: "en",
+    wordCount: p.wordCount,
+    keywords: [p.keyword, ...p.tags].join(", "),
+    about: { "@type": "WebApplication", "@id": ids(appUrl).app, name: SITE_NAME, url: appUrl },
+  };
+};
+
+/** `/blog`: Blog (listing every post) + BreadcrumbList (Home → Blog). */
+export function blogIndexSchema(appUrl: string, posts: BlogPostMeta[], page: { title: string; description: string }): Schema {
+  const url = `${appUrl}/blog`;
+  return graph(
+    websiteNode(appUrl),
+    organizationNode(appUrl),
+    {
+      "@type": "Blog",
+      "@id": `${url}#blog`,
+      url,
+      name: page.title,
+      description: page.description,
+      inLanguage: "en",
+      isPartOf: { "@id": ids(appUrl).website },
+      publisher: { "@id": ids(appUrl).org },
+      breadcrumb: { "@id": `${url}#breadcrumb` },
+      blogPost: posts.map((p) => ({
+        "@type": "BlogPosting",
+        "@id": `${appUrl}/blog/${p.slug}#article`,
+        url: `${appUrl}/blog/${p.slug}`,
+        headline: p.title,
+        datePublished: p.published.toISOString(),
+        image: p.image,
+      })),
+    },
+    breadcrumbNode(url, [
+      { name: "Home", url: `${appUrl}/` },
+      { name: "Blog", url },
+    ]),
+  );
+}
+
+/**
+ * `/blog/[slug]`: WebPage + BlogPosting + FAQPage (the FAQ shown at the end of the post, word for word)
+ * + BreadcrumbList (Home → Blog → post).
+ */
+export function blogPostSchema(appUrl: string, p: BlogPostMeta): Schema {
+  const url = `${appUrl}/blog/${p.slug}`;
+  return graph(
+    websiteNode(appUrl),
+    organizationNode(appUrl),
+    {
+      "@type": "WebPage",
+      "@id": `${url}#webpage`,
+      url,
+      name: p.title,
+      description: p.description,
+      inLanguage: "en",
+      isPartOf: { "@id": ids(appUrl).website },
+      primaryImageOfPage: { "@type": "ImageObject", url: p.image },
+      breadcrumb: { "@id": `${url}#breadcrumb` },
+      datePublished: p.published.toISOString(),
+      dateModified: (p.updated ?? p.published).toISOString(),
+    },
+    blogPostingNode(appUrl, p),
+    {
+      "@type": "FAQPage",
+      "@id": `${url}#faq`,
+      url,
+      isPartOf: { "@id": `${url}#webpage` },
+      mainEntity: p.faq.map(({ q, a }) => ({
+        "@type": "Question",
+        name: q,
+        acceptedAnswer: { "@type": "Answer", text: a },
+      })),
+    },
+    breadcrumbNode(url, [
+      { name: "Home", url: `${appUrl}/` },
+      { name: "Blog", url: `${appUrl}/blog` },
+      { name: p.title, url },
+    ]),
+  );
+}
+
 /**
  * JSON for `<script type="application/ld+json">`. Escapes `<`, `>` and `&` (and the JS line separators)
  * as \uXXXX: JSON parsers read them back unchanged, but `</script>` or `<!--` in a creator's name or

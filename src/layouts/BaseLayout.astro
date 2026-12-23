@@ -108,6 +108,8 @@ const canonical = `${appUrl}${path === "/" ? "/" : path.replace(/\/+$/, "")}`;
     <link rel="preload" href={clockFont} as="font" type="font/woff2" crossorigin />
 
     {schema && <script type="application/ld+json" set:html={serializeSchema(schema)} />}
+    <link rel="alternate" type="application/rss+xml" title="dontletitdie.online blog" href="/blog/rss.xml" />
+    <slot name="head" />
   </head>
   <body class="min-h-dvh bg-obsidian font-sans text-slate-200 antialiased">
     <!-- Google Tag Manager (noscript) -->

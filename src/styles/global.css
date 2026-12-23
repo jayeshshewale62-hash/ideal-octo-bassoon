@@ -298,3 +298,49 @@ details.faq[open] .faq-chevron {
 .prose-vault strong {
   @apply text-white;
 }
+
+/* ── Blog posts (Markdown) ─────────────────────────────── */
+.prose-blog h2,
+.prose-blog h3 {
+  scroll-margin-top: 5rem; /* below the sticky header when jumped to from the table of contents */
+}
+.prose-blog h2 {
+  @apply mt-12 text-[26px] leading-tight sm:text-3xl;
+}
+.prose-blog h3 {
+  @apply mt-8 font-display text-xl font-bold tracking-tight text-white;
+}
+.prose-blog p,
+.prose-blog li {
+  @apply text-[16px] leading-[1.75] sm:text-[17px];
+}
+.prose-blog > p:first-child {
+  @apply mt-0;
+}
+.prose-blog blockquote {
+  @apply mt-6 rounded-r-2xl border-l-4 border-emerald-400/70 bg-emerald-400/[0.06] px-5 py-3;
+}
+.prose-blog blockquote p {
+  @apply mt-1 text-slate-200;
+}
+.prose-blog table {
+  @apply mt-6 block w-full overflow-x-auto rounded-2xl border border-white/10 text-left text-[14px] sm:table;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.prose-blog thead th {
+  @apply bg-white/[0.06] px-3 py-2.5 font-display text-[13px] font-bold text-white sm:px-4;
+}
+.prose-blog tbody td {
+  @apply border-t border-white/10 px-3 py-2.5 align-top text-slate-300 sm:px-4;
+}
+.prose-blog hr {
+  @apply my-10 border-white/10;
+}
+.prose-blog code {
+  @apply rounded bg-white/10 px-1.5 py-0.5 font-mono text-[0.85em] text-slate-100;
+}
+.prose-blog td a,
+.prose-blog blockquote a {
+  @apply text-emerald-300 underline decoration-emerald-300/40 underline-offset-2;
+}

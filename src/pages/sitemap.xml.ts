@@ -3,6 +3,7 @@ import { getConfig } from "@/lib/config";
 import { listSitemapSaviors } from "@/lib/db";
 import { DEMO_SAVIOR_IDS } from "@/lib/demo";
 import { PAGE_UPDATED } from "@/lib/schema";
+import { getPosts } from "@/lib/blog";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -25,10 +26,18 @@ export const GET: APIRoute = async ({ locals }) => {
     const updated = PAGE_UPDATED[path];
     return `<url><loc>${esc(cfg.appUrl + path)}</loc>${updated ? `<lastmod>${updated}</lastmod>` : ""}<changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`;
   };
+  const posts = await getPosts();
+  const postDate = (p: (typeof posts)[number]) => (p.data.updated ?? p.data.published).toISOString().slice(0, 10);
   const urls = [
     `<url><loc>${esc(cfg.appUrl)}/</loc><lastmod>${now}</lastmod><changefreq>always</changefreq><priority>1.0</priority></url>`,
     page("/creators", "monthly", "0.7"),
     page("/rules", "monthly", "0.6"),
+    ...(posts.length
+      ? [`<url><loc>${esc(cfg.appUrl)}/blog</loc><lastmod>${postDate(posts[0])}</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>`]
+      : []),
+    ...posts.map(
+      (p) => `<url><loc>${esc(`${cfg.appUrl}/blog/${p.id}`)}</loc><lastmod>${postDate(p)}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>`,
+    ),
     page("/moderation", "yearly", "0.3"),
     page("/terms", "yearly", "0.2"),
     page("/refund", "yearly", "0.2"),
