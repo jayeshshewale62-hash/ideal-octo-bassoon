@@ -77,6 +77,16 @@ Without sabotage, the clock would sit near 60:00 whenever someone had just saved
 
 The live **Saviors vs. Saboteurs** bar under the clock shows the share of saves against sabotages, so you can see at a glance which side is winning.
 
+## Three sabotage scenarios, step by step
+
+**Scenario 1: the early nudge.** A creator has just saved, so the clock reads 58:40. You sabotage once and it drops to 53:40. Nothing dramatic happens yet, but the creator's hour is now shorter, and you can sabotage again in 3 minutes.
+
+**Scenario 2: the late squeeze.** The clock reads 07:15. One sabotage takes it to 02:15. Every screen shakes, the battle log turns red, and anyone watching now has just over two minutes to save. This is when a crowd of saviors usually appears.
+
+**Scenario 3: hitting the floor.** The clock reads 03:20. Your sabotage would take 5:00 off, but the panic floor stops it at 00:10, so it removes 3:10. A second sabotage right after would still be recorded in the battle log, but it can't take any more time off, because the clock is already at the floor. The hover preview shows "FLOOR HELD" in that case, so you know before you pay. From here, the season either gets saved in the next ten seconds or it ends.
+
+In every scenario, the current savior stays in the spotlight. Sabotage changes how much time is left, never who holds the homepage.
+
 ## Sabotage etiquette
 
 Sabotage is part of the game, and creators who save know it's coming. A few norms make it more fun for everyone:
