@@ -1,24 +1,25 @@
-# Blog playbook (daily posts)
+# Blog playbook
 
-How each daily batch of blog posts is written, checked and published. The scheduled task follows this file.
+How each blog post is written, checked and published. A scheduled task runs every Monday, Wednesday and Friday
+at 09:43 India time and publishes **one** post per run (about 3 a week), following this file.
 
-## Daily run
+## Each run
 
 1. `git fetch origin main && git checkout ccr-c674df68-08lob5 && git merge --no-edit origin/main` (start from what's live).
-2. Pick the next **5** topics marked `todo` in the backlog below, in order. Skip any that would repeat an existing
-   post (check titles, keywords and slugs in `src/content/blog/`). If fewer than 5 good, distinct topics are left,
-   publish fewer and add new topic ideas to the backlog instead of writing filler.
+2. Pick the next topic marked `todo` in the backlog below, in order. Skip any that would repeat an existing
+   post (check titles, keywords and slugs in `src/content/blog/`) or that needs real activity that doesn't exist yet.
+   If no good, distinct topic is left, publish nothing and add new topic ideas to the backlog instead of writing filler.
 3. Re-read the fact sources (below) before writing: they are the only source of truth for how the site works.
-4. Write each post as `src/content/blog/<slug>.md` (frontmatter schema: `src/content.config.ts`).
-5. `node scripts/blog-thumbs.mjs` renders the new thumbnails into `public/blog/`. Look at each one.
+4. Write the post as `src/content/blog/<slug>.md` (frontmatter schema: `src/content.config.ts`).
+5. `node scripts/blog-thumbs.mjs` renders the new thumbnail into `public/blog/`. Look at it.
 6. `node scripts/blog-check.mjs` must print OK. `npm run build` must finish with no errors;
    `npx astro check` must show no new errors in `src/`.
-7. Serve the build (`npx wrangler pages dev ./dist --port 8788`) and check every new post: HTTP 200, one `<h1>`,
+7. Serve the build (`npx wrangler pages dev ./dist --port 8788`) and check the new post: HTTP 200, one `<h1>`,
    JSON-LD parses with BlogPosting + FAQPage + BreadcrumbList, FAQ JSON-LD text appears on the page, every
    table-of-contents link has a matching `id`, no horizontal overflow at 360 px.
-8. Mark the topics `done (<slug>, <date>)` in the backlog, commit (trailer below), push the branch, then
+8. Mark the topic `done (<slug>, <date>)` in the backlog, commit (trailer below), push the branch, then
    `git push origin ccr-c674df68-08lob5:main` and confirm the Cloudflare Pages production deploy succeeded.
-9. Report: the published titles with links, anything skipped and why, and how many `todo` topics remain.
+9. Report: the published title with its link, anything skipped and why, and how many `todo` topics remain.
 
 ## Writing rules
 
@@ -33,7 +34,6 @@ How each daily batch of blog posts is written, checked and published. The schedu
 - 4–5 FAQ entries in frontmatter, 35–60 words each, each a direct answer that a snippet can quote whole.
 - `seoTitle` ≤ 60 characters with the keyword first; `description` 120–160 characters.
 - `published`: today's date with a UTC time **earlier than the current time** (future-dated posts stay hidden).
-  Stagger the 5 posts by an hour so the most important one is newest.
 - Plain, friendly English. No keyword stuffing, no clickbait, no claims of guaranteed views or results.
 - Slug: lowercase-words-with-hyphens, short, contains the keyword.
 
