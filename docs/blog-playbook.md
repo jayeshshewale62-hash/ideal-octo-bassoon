@@ -61,7 +61,7 @@ Status: `todo` or `done (<slug>, <date>)`.
 | 3 | Sabotage, the panic floor and the cooldown | sabotage countdown clock | done (sabotage-explained, 2026-12-23) |
 | 4 | Stream and video ideas around a live countdown | countdown stream ideas | done (countdown-stream-ideas, 2026-12-23) |
 | 5 | Websites like The Button | websites like the button | done (websites-like-the-button, 2026-12-23) |
-| 6 | Adding the live clock to OBS / Streamlabs as a browser source | add website to obs browser source | todo |
+| 6 | Adding the live clock to OBS / Streamlabs as a browser source | add website to obs browser source | done (add-live-clock-to-obs, 2026-12-25) |
 | 7 | Mega Savior vs. Standard Save: which to choose | mega savior vs save | todo |
 | 8 | What happens when the clock hits zero: seasons and Final Saviors | countdown season end | todo |
 | 9 | The Hall of Fame: how the longest-hold leaderboard works | longest hold leaderboard | todo |
