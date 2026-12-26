@@ -83,7 +83,14 @@ const canonical = `${appUrl}${path === "/" ? "/" : path.replace(/\/+$/, "")}`;
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    {noindex && <meta name="robots" content="noindex, follow" />}
+    {
+      noindex ? (
+        <meta name="robots" content="noindex, follow" />
+      ) : (
+        // Lets Google show large image previews (needed for Google Discover cards) and full snippets.
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+      )
+    }
     <meta name="theme-color" content="#05070D" />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
