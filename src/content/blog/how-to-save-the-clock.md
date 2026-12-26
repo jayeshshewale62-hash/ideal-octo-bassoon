@@ -9,6 +9,11 @@ thumbTitle: "Save the clock, take the spotlight"
 thumbIcon: "🛡️"
 thumbAccent: "emerald"
 thumbAlt: "A green shield over a 60:00 clock with the headline: Save the clock, take the spotlight"
+takeaways:
+  - "To save the clock on dontletitdie.online, tap \"Reset to 60:00\", add your name, @handle and profile link, and pay $2."
+  - "A save resets the clock to exactly 60:00 and keeps you in the homepage spotlight until someone else saves."
+  - "The $10 Mega Savior gets the same reset and spotlight plus a gold crown, an animated gold frame and a gold battle-log entry."
+  - "Every save gets a permanent profile page at dontletitdie.online/savior/… that stays up after the spotlight moves on."
 faq:
   - q: "What do I get for a $2 save?"
     a: "The clock resets to 60:00 and your name, @handle, message, profile link and optional video take the homepage spotlight until someone else saves. You also get a permanent profile page at dontletitdie.online/savior/… and a ready-made image and caption to share."

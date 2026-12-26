@@ -33,6 +33,10 @@ export function postMeta(appUrl: string, p: Post): BlogPostMeta {
     keyword: p.data.keyword,
     tags: p.data.tags,
     image: `${appUrl}${thumbPath(p.id)}`,
+    images: [
+      { url: `${appUrl}/blog/${p.id}-4x3.jpg`, width: 1200, height: 900 },
+      { url: `${appUrl}/blog/${p.id}-1x1.jpg`, width: 1200, height: 1200 },
+    ],
     imageAlt: p.data.thumbAlt,
     wordCount: wordCount(p.body),
     faq: p.data.faq,

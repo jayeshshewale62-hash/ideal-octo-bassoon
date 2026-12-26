@@ -31,11 +31,32 @@ at 09:43 India time and publishes **one** post per run (about 3 a week), followi
 - Answer the search query in the first paragraph (bold the one-sentence answer), then explain.
 - 900–1,400 words in the body (the checker's minimum is 800); `##` sections, `###` where useful; at least one
   table or numbered list; 3+ internal links (to `/`, `/rules`, `/creators`, `/moderation` or other posts).
-- 4–5 FAQ entries in frontmatter, 35–60 words each, each a direct answer that a snippet can quote whole.
+- 3–5 key takeaways and 4–5 FAQ entries in frontmatter (FAQ answers 35–60 words each), each a direct answer that a snippet can quote whole.
 - `seoTitle` ≤ 60 characters with the keyword first; `description` 120–160 characters.
 - `published`: today's date with a UTC time **earlier than the current time** (future-dated posts stay hidden).
 - Plain, friendly English. No keyword stuffing, no clickbait, no claims of guaranteed views or results.
 - Slug: lowercase-words-with-hyphens, short, contains the keyword.
+
+## Google Discover and AI answers (ChatGPT, Perplexity, Claude, Gemini, Google AI Overviews)
+
+- **3–5 `takeaways`** in frontmatter: one-sentence facts that make sense when quoted alone. Name the site
+  ("dontletitdie.online") and give the exact number ("$1", "5 minutes", "00:10") in each.
+- **Define the entity early.** The first paragraph says plainly what dontletitdie.online is when the topic
+  needs it, using the same wording as the homepage, so every page describes the site the same way.
+- **One question per section.** Phrase `##` headings the way people ask ("How long does the spotlight last?")
+  and answer in the first sentence under each one.
+- **Tables for comparisons and numbers**, numbered lists for steps: both are lifted whole by AI answers.
+- **Real, dated facts beat evergreen filler.** When the live D1 data shows something new (a season ended, a
+  record hold, a busy weekend), prefer a timely post about it: Discover favours fresh, specific stories.
+  Read the numbers on the day and say when they're from.
+- **External facts get a source.** Link to a reputable page (official site, Wikipedia, major publication)
+  for any outside claim, only if you can confirm the link exists. Otherwise leave the claim out.
+- **Headlines that are specific, not clickbait.** Curiosity is fine, misleading or sensational wording isn't
+  (Google demotes it in Discover). The thumbnail headline matches what the post delivers.
+- **Images:** `node scripts/blog-thumbs.mjs` makes the 16:9, 4:3 and 1:1 versions; the pages already set
+  `max-image-preview:large`, so Discover can show them large.
+- Each new post goes to IndexNow (Bing → ChatGPT search, Copilot) automatically within a minute or two of
+  the deploy (the cron tick, `src/lib/blog-indexnow.ts`); nothing to do by hand.
 
 ## Fact sources
 

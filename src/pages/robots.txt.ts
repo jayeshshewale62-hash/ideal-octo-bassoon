@@ -26,7 +26,7 @@ const TRAINING = [
 ];
 const CLOSED = ["/api/", "/go/", "/admin/"];
 // Spelled out for crawlers that only follow explicit Allow lines; `Allow: /` already covers them.
-const PUBLIC = ["/", "/creators", "/rules", "/moderation", "/savior/", "/blog", "/llms.txt"];
+const PUBLIC = ["/", "/creators", "/rules", "/moderation", "/savior/", "/blog", "/llms.txt", "/llms-full.txt"];
 
 const group = (agents: string[], allow: boolean) =>
   [

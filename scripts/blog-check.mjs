@@ -34,7 +34,10 @@ for (const p of posts) {
     if (seen[k].has(v)) e(`same ${k} as ${seen[k].get(v)}`);
     seen[k].set(v, p.slug);
   }
-  if (!existsSync(join(root, "public/blog", `${p.slug}.jpg`))) e("thumbnail missing: run node scripts/blog-thumbs.mjs");
+  for (const suffix of ["", "-4x3", "-1x1"])
+    if (!existsSync(join(root, "public/blog", `${p.slug}${suffix}.jpg`))) e(`thumbnail ${p.slug}${suffix}.jpg missing: run node scripts/blog-thumbs.mjs`);
+  const takeaways = (p.fm.match(/^takeaways:\n((?:\s+- .*\n?)+)/m)?.[1].match(/^\s+- /gm) ?? []).length;
+  if (takeaways < 3 || takeaways > 5) e(`${takeaways} key takeaways (need 3–5)`);
   const words = p.body.replace(/<[^>]+>/g, " ").replace(/\]\([^)]*\)/g, "]").split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
   if (words < MIN_WORDS) e(`only ${words} words in the body (minimum ${MIN_WORDS})`);
   if (!/^## /m.test(p.body)) e("no ## headings (the table of contents is built from them)");

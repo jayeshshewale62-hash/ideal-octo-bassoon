@@ -64,6 +64,7 @@ ${status}
 - [Rules](${u}/rules): exactly how saves, Mega Saviors, sabotages, the panic floor and seasons work.
 - [Moderation policy](${u}/moderation): what a listing may contain, how listings are checked, and how to report one.
 - [Blog](${u}/blog): guides to the clock, sabotage and seasons, and ideas for creators.
+- [Full text](${u}/llms-full.txt): this summary plus the FAQ and every blog post in full, in one Markdown file.
 ${blog}
 ## Hall of Fame: top 3 longest survivors
 

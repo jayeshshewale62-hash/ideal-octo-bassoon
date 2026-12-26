@@ -9,6 +9,11 @@ thumbTitle: "Websites like The Button"
 thumbIcon: "🔴"
 thumbAccent: "gold"
 thumbAlt: "A big red button beside a countdown with the headline: Websites like The Button"
+takeaways:
+  - "Shared internet experiments such as Reddit's The Button, r/place and the Million Dollar Homepage all give the whole internet one object to change."
+  - "Reddit's The Button (2015) was a 60-second countdown that reset when pressed; each eligible account could press it once."
+  - "The Million Dollar Homepage (2005) sold a million pixels of one page for $1 each as tiny ads."
+  - "dontletitdie.online combines a shared countdown like The Button with a paid spotlight like the Million Dollar Homepage, in seasons that restart after 00:00."
 faq:
   - q: "What was Reddit's The Button?"
     a: "The Button was Reddit's April Fools' experiment in 2015: a 60-second countdown that reset whenever someone pressed it. Each account created before April 1, 2015 could press it once. It kept going for about two months before the timer finally reached zero in early June 2015."

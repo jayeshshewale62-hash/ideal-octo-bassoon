@@ -9,6 +9,11 @@ thumbTitle: "7 countdown stream ideas"
 thumbIcon: "🎥"
 thumbAccent: "violet"
 thumbAlt: "A live streaming camera next to a ticking clock with the headline: 7 countdown stream ideas"
+takeaways:
+  - "A live countdown shared by the whole internet works as a ready-made stream segment because anyone can move the clock."
+  - "Formats that suit dontletitdie.online include Chat vs. the World, the last-second save, saboteur hour and season finale watch parties."
+  - "Short formats such as a last-second save or opening a new season fit TikTok, YouTube Shorts and Instagram Reels."
+  - "Viewers can join from their own phones without an account; saving costs $2 or $10 and sabotaging costs $1."
 faq:
   - q: "Can I show dontletitdie.online on stream?"
     a: "Yes. The clock is a public website, so you can capture it in a browser source in OBS or Streamlabs, react to it, or record your screen for a video. There's no sponsor script and no requirement to mention anything."

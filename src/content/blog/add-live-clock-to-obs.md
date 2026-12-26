@@ -9,6 +9,11 @@ thumbTitle: "Put the clock on your stream"
 thumbIcon: "🎛️"
 thumbAccent: "sky"
 thumbAlt: "A streaming control panel next to a 60:00 clock with the headline: Put the clock on your stream"
+takeaways:
+  - "To show dontletitdie.online on stream, add a Browser source in OBS Studio or Streamlabs with the URL https://dontletitdie.online/ at 1920 × 1080."
+  - "The page re-syncs with the server every 3 seconds, and every 1.5 seconds in the last 20 seconds, so the clock on stream matches everyone else's."
+  - "The site's sound starts muted on every load; turn it on with the source's Interact window and tick \"Control audio via OBS\"."
+  - "Pay for saves or sabotages from your normal browser or phone; the result appears in the OBS source within seconds."
 faq:
   - q: "How do I add a website to OBS?"
     a: "In OBS Studio, click the + under Sources, choose Browser, name the source and paste the page's address into the URL field. Set the width and height (1920 × 1080 works well for dontletitdie.online), click OK, then resize or crop the source in your scene."

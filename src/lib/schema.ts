@@ -205,7 +205,10 @@ export type BlogPostMeta = {
   updated?: Date;
   keyword: string;
   tags: string[];
+  /** 1200×630 thumbnail (og:image and first in the article's image list). */
   image: string;
+  /** The same thumbnail as 4:3 and 1:1 crops (Google recommends several ratios for articles). */
+  images: { url: string; width: number; height: number }[];
   imageAlt: string;
   wordCount: number;
   faq: { q: string; a: string }[];
@@ -220,7 +223,13 @@ const blogPostingNode = (appUrl: string, p: BlogPostMeta): Node => {
     mainEntityOfPage: { "@id": `${url}#webpage` },
     headline: p.title,
     description: p.description,
-    image: { "@type": "ImageObject", url: p.image, width: 1200, height: 630, caption: p.imageAlt },
+    image: [{ url: p.image, width: 1200, height: 630 }, ...p.images].map((i) => ({
+      "@type": "ImageObject",
+      url: i.url,
+      width: i.width,
+      height: i.height,
+      caption: p.imageAlt,
+    })),
     datePublished: p.published.toISOString(),
     dateModified: (p.updated ?? p.published).toISOString(),
     author: { "@id": ids(appUrl).org },

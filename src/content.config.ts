@@ -24,6 +24,12 @@ const blog = defineCollection({
     thumbIcon: z.string(),
     thumbAccent: z.enum(["emerald", "crimson", "gold", "sky", "violet"]).default("emerald"),
     thumbAlt: z.string(),
+    /**
+     * 3–5 one-sentence facts shown in a "Key takeaways" box under the title, and in /llms-full.txt.
+     * Each must stand on its own when quoted (name the site, give the number), e.g. "A $1 sabotage on
+     * dontletitdie.online takes 5 minutes off the clock but never pushes it below 00:10."
+     */
+    takeaways: z.array(z.string().min(30).max(220)).min(3).max(5),
     /** Shown on the page and as FAQPage JSON-LD: keep the two identical (they come from here). */
     faq: z.array(z.object({ q: z.string(), a: z.string() })).min(3).max(8),
     draft: z.boolean().default(false),

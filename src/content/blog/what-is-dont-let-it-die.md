@@ -9,6 +9,11 @@ thumbTitle: "The internet's 60-minute clock"
 thumbIcon: "⏱️"
 thumbAccent: "emerald"
 thumbAlt: "A glowing 60:00 countdown with the headline: The internet's 60-minute clock, explained"
+takeaways:
+  - "dontletitdie.online is one 60-minute countdown clock that everyone on the internet sees at the same time."
+  - "A $2 save resets the clock to 60:00 and puts the saver's name, link, message and optional video in the homepage spotlight until the next save."
+  - "A $1 sabotage takes 5 minutes off the clock, but a 10-second panic floor means it can never push the clock below 00:10."
+  - "If the clock reaches 00:00 the season ends, the last savior becomes its Final Savior, and a new season opens 30 minutes later."
 faq:
   - q: "What is dontletitdie.online?"
     a: "It's a single 60-minute countdown clock that everyone on the internet sees at the same time. Anyone can pay $2 to reset it to 60:00 and take the homepage spotlight, or $1 to take 5 minutes off. If the clock reaches 00:00, the season ends."

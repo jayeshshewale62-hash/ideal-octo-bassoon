@@ -9,6 +9,11 @@ thumbTitle: "Sabotage: −5:00 for $1"
 thumbIcon: "💀"
 thumbAccent: "crimson"
 thumbAlt: "A red skull over a countdown with the headline: Sabotage, minus five minutes for one dollar"
+takeaways:
+  - "A $1 sabotage on dontletitdie.online takes 5:00 off the shared clock and shakes every visitor's screen."
+  - "The 10-second panic floor means a sabotage can never push the clock below 00:10, so sabotage alone can't end a season."
+  - "Each person can sabotage once every 3 minutes, and the cooldown is checked before checkout so nobody pays for a blocked sabotage."
+  - "Sabotage only works on a running clock: a new season waits at 60:00 until its first $2 save."
 faq:
   - q: "What does a $1 sabotage do?"
     a: "It takes 5:00 off the global clock, shakes every visitor's screen and adds a sabotage entry to the live battle log. It doesn't remove the current savior from the spotlight; it just leaves them less time before the next save or the end of the season."
