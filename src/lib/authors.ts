@@ -37,7 +37,7 @@ export const AUTHOR: Author = {
     "Cloudflare Workers",
     "Cloudflare D1",
   ],
-  sameAs: [],
+  sameAs: ["https://www.instagram.com/the_souvenir_/"],
 };
 
 export const authorPath = (a: Author = AUTHOR) => `/author/${a.slug}`;
