@@ -16,13 +16,16 @@ export async function submitIndexNow(appUrl: string, urls: string[]): Promise<{ 
     }
   });
   if (!urlList.length || host.startsWith("localhost")) return { ok: false, status: 0, count: 0 };
-  const res = await fetch("https://api.indexnow.org/indexnow", {
-    method: "POST",
-    headers: { "Content-Type": "application/json; charset=utf-8" },
-    body: JSON.stringify({ host, key: INDEXNOW_KEY, keyLocation: `${appUrl}/${INDEXNOW_KEY}.txt`, urlList: urlList.slice(0, 10000) }),
-  });
+  const body = JSON.stringify({ host, key: INDEXNOW_KEY, keyLocation: `${appUrl}/${INDEXNOW_KEY}.txt`, urlList: urlList.slice(0, 10000) });
+  const post = (endpoint: string) =>
+    fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" }, body });
   // 200 = accepted, 202 = accepted (key check pending); anything else is a failure worth logging.
-  return { ok: res.status === 200 || res.status === 202, status: res.status, count: urlList.length };
+  const accepted = (s: number) => s === 200 || s === 202;
+  let res = await post("https://api.indexnow.org/indexnow");
+  // The shared endpoint sometimes answers 429 or 5xx; Bing's own endpoint takes the same request (and
+  // shares it with the other IndexNow engines).
+  if (!accepted(res.status)) res = await post("https://www.bing.com/indexnow");
+  return { ok: accepted(res.status), status: res.status, count: urlList.length };
 }
 
 /** Every <loc> in the site's own sitemap. */
