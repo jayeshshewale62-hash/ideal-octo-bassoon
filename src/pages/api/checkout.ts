@@ -144,6 +144,15 @@ export const POST: APIRoute = async ({ locals, request }) => {
       err instanceof DodoError
         ? `P${err.status}${cfg.dodo.environment === "live_mode" ? "L" : "T"}`
         : "PNET";
+    // Keep the provider's reason for the owner (D1 payment_errors; never the key or customer data).
+    if (cfg.db) {
+      const detail = (err instanceof DodoError ? err.detail : err instanceof Error ? err.message : String(err)).slice(0, 300);
+      await cfg.db
+        .prepare("INSERT INTO payment_errors (at_ms, kind, mode, status, detail) VALUES (?1, ?2, ?3, ?4, ?5)")
+        .bind(Date.now(), input.kind, cfg.dodo.environment, err instanceof DodoError ? err.status : 0, detail)
+        .run()
+        .catch((e) => console.error("[checkout] payment_errors", e));
+    }
     return json(
       { error: `Payments are temporarily unavailable. Please try again later. (ref ${code})` },
       { status: 500 },
