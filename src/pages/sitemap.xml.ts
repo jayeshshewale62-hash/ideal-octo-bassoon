@@ -4,6 +4,7 @@ import { listSitemapSaviors } from "@/lib/db";
 import { DEMO_SAVIOR_IDS } from "@/lib/demo";
 import { PAGE_UPDATED } from "@/lib/schema";
 import { getPosts } from "@/lib/blog";
+import { authorPath } from "@/lib/authors";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -34,6 +35,9 @@ export const GET: APIRoute = async ({ locals }) => {
     page("/rules", "monthly", "0.6"),
     ...(posts.length
       ? [`<url><loc>${esc(cfg.appUrl)}/blog</loc><lastmod>${postDate(posts[0])}</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>`]
+      : []),
+    ...(posts.length
+      ? [`<url><loc>${esc(cfg.appUrl + authorPath())}</loc><lastmod>${postDate(posts[0])}</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>`]
       : []),
     ...posts.map(
       (p) => `<url><loc>${esc(`${cfg.appUrl}/blog/${p.id}`)}</loc><lastmod>${postDate(p)}</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>`,

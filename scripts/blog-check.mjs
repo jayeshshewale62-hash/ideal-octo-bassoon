@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dir = join(root, "src/content/blog");
-const PAGES = ["/", "/rules", "/creators", "/moderation", "/terms", "/refund", "/privacy", "/contact", "/blog", "/blog/rss.xml"];
+const PAGES = ["/", "/rules", "/creators", "/moderation", "/terms", "/refund", "/privacy", "/contact", "/blog", "/blog/rss.xml", "/author/jayesh-shewale"];
 const MIN_WORDS = 800;
 
 const posts = readdirSync(dir)

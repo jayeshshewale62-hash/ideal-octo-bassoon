@@ -6,6 +6,7 @@ import { formatDuration } from "@/lib/format";
 import { PLATFORM_LABEL } from "@/lib/platforms";
 import type { Savior } from "@/lib/types";
 import { getPosts } from "@/lib/blog";
+import { AUTHOR, authorPath } from "@/lib/authors";
 
 // /llms.txt — a short Markdown map of the site for AI tools and agents (https://llmstxt.org).
 // Facts here must match /rules, /creators, /moderation and the homepage FAQ. The launch status and the
@@ -64,6 +65,7 @@ ${status}
 - [Rules](${u}/rules): exactly how saves, Mega Saviors, sabotages, the panic floor and seasons work.
 - [Moderation policy](${u}/moderation): what a listing may contain, how listings are checked, and how to report one.
 - [Blog](${u}/blog): guides to the clock, sabotage and seasons, and ideas for creators.
+- [About the creator](${u}${authorPath()}): ${md(AUTHOR.short)}
 - [Full text](${u}/llms-full.txt): this summary plus the FAQ and every blog post in full, in one Markdown file.
 ${blog}
 ## Hall of Fame: top 3 longest survivors

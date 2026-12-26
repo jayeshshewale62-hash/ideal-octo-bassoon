@@ -1,0 +1,118 @@
+---
+import Backdrop from "@/components/Backdrop.astro";
+import SiteFooter from "@/components/SiteFooter.astro";
+import SiteHeader from "@/components/SiteHeader.astro";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { AUTHOR } from "@/lib/authors";
+import { formatPostDate, getPosts, thumbPath } from "@/lib/blog";
+import { getConfig } from "@/lib/config";
+import { authorSchema } from "@/lib/schema";
+
+const { appUrl } = getConfig(Astro.locals);
+if (Astro.params.slug !== AUTHOR.slug) return Astro.rewrite("/404");
+
+const a = AUTHOR;
+const posts = await getPosts();
+const title = `${a.name} — ${a.jobTitle} | dontletitdie.online`;
+const description = `${a.name} is an indie builder and creator focused on interactive web experiments and 2D animation, and the creator of dontletitdie.online.`;
+const initials = a.name.split(" ").map((w) => w[0]).join("");
+const stack = ["Astro 5", "React 19", "TypeScript", "Tailwind CSS", "Framer Motion", "Cloudflare Pages", "Cloudflare Workers", "Cloudflare D1"];
+const built = [
+  ["⏱️", "One shared clock", "A 60-minute countdown synced for every visitor, server time to the tenth of a second."],
+  ["📣", "Creator spotlights", "A $2 save resets the clock and puts the saver's link, message and video on the homepage."],
+  ["👑", "Mega Savior crown", "A $10 save with a gold crown, an animated gold frame and a gold battle-log entry."],
+  ["💀", "Sabotage", "$1 takes 5 minutes off, with a 10-second panic floor and a per-person cooldown."],
+  ["🏆", "Hall of Fame", "A leaderboard of the longest anyone has held the spotlight."],
+  ["🏁", "Seasons", "At 00:00 the season ends and its Final Savior is kept forever; a new one opens 30 minutes later."],
+];
+Astro.response.headers.set("Cache-Control", "public, max-age=600, s-maxage=3600");
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  path={`/author/${a.slug}`}
+  ogType="profile"
+  schema={authorSchema(appUrl, a, posts.map((p) => ({ slug: p.id, title: p.data.title })))}
+>
+  <Backdrop />
+  <SiteHeader />
+  <main id="main" class="relative z-10 mx-auto max-w-3xl px-4 pt-6 sm:px-6 sm:pt-10">
+    <nav aria-label="Breadcrumb" class="text-xs text-slate-500">
+      <ol class="flex flex-wrap items-center gap-1.5">
+        <li><a href="/" class="hover:text-slate-300">Home</a></li>
+        <li aria-hidden="true">›</li>
+        <li><a href="/blog" class="hover:text-slate-300">Blog</a></li>
+        <li aria-hidden="true">›</li>
+        <li aria-current="page" class="text-slate-400">{a.name}</li>
+      </ol>
+    </nav>
+
+    <header class="mt-8 flex flex-col gap-5 sm:flex-row sm:items-center">
+      <div class="grid h-24 w-24 shrink-0 place-items-center rounded-3xl border border-emerald-400/40 bg-emerald-400/10 font-display text-3xl font-bold text-emerald-200 shadow-[0_0_40px_rgba(16,185,129,.25)]" aria-hidden="true">
+        {initials}
+      </div>
+      <div>
+        <p class="font-mono text-[11px] uppercase tracking-[0.24em] text-emerald-300">Author</p>
+        <h1 class="mt-1 font-display text-4xl font-bold tracking-tightest text-white sm:text-5xl">{a.name}</h1>
+        <p class="mt-2 text-lg text-slate-300">{a.jobTitle} · creator of dontletitdie.online</p>
+      </div>
+    </header>
+
+    <div class="prose-vault prose-blog mt-8">
+      <p>{a.bio}</p>
+
+      <h2 id="what-he-built">What he built</h2>
+      <ul class="!mt-4 !list-none space-y-2.5 !pl-0">
+        {
+          built.map(([icon, t, body]) => (
+            <li class="glass flex gap-4 rounded-2xl p-4">
+              <span class="text-2xl leading-none" aria-hidden="true">{icon}</span>
+              <div>
+                <p class="!mt-0 font-display font-bold text-white">{t}</p>
+                <p class="!mt-1 !text-sm !text-slate-400">{body}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+
+      <h2 id="stack">The stack</h2>
+      <p>dontletitdie.online runs on:</p>
+      <ul class="!mt-3 !flex !list-none flex-wrap gap-2 !pl-0">
+        {stack.map((s) => <li class="!mt-0 rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono !text-[13px] !text-slate-200">{s}</li>)}
+      </ul>
+
+      {
+        a.sameAs.length > 0 && (
+          <>
+            <h2 id="elsewhere">Elsewhere</h2>
+            <ul>
+              {a.sameAs.map((u) => <li><a href={u} rel="me noopener" target="_blank">{u.replace(/^https?:\/\/(www\.)?/, "")}</a></li>)}
+            </ul>
+          </>
+        )
+      }
+    </div>
+
+    <section aria-labelledby="posts-title" class="mt-14">
+      <h2 id="posts-title" class="font-display text-2xl font-bold tracking-tightest text-white">Posts by {a.name}</h2>
+      <ul class="mt-5 space-y-3">
+        {
+          posts.map((p) => (
+            <li class="glass overflow-hidden rounded-2xl">
+              <a href={`/blog/${p.id}`} class="flex items-center gap-4 p-3 hover:opacity-90">
+                <img src={thumbPath(p.id)} alt="" width="1200" height="630" loading="lazy" decoding="async" class="aspect-[1200/630] w-28 shrink-0 rounded-xl object-cover sm:w-40" />
+                <div class="min-w-0">
+                  <p class="font-display text-[15px] font-bold leading-snug text-white sm:text-base">{p.data.title}</p>
+                  <p class="mt-1 text-xs text-slate-500"><time datetime={p.data.published.toISOString()}>{formatPostDate(p.data.published)}</time></p>
+                </div>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </main>
+  <SiteFooter />
+</BaseLayout>

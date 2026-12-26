@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { getPosts } from "@/lib/blog";
 import { getConfig } from "@/lib/config";
+import { AUTHOR, authorPath } from "@/lib/authors";
 import { FAQ } from "@/lib/faq";
 import { PRICING, STEPS, WHAT_IS } from "@/lib/howItWorks";
 
@@ -19,6 +20,7 @@ export const GET: APIRoute = async ({ locals }) => {
     `# dontletitdie.online — full text`,
     `> ${WHAT_IS}`,
     `Source: ${u}/ · Short version: ${u}/llms.txt · Rules: ${u}/rules · Blog: ${u}/blog`,
+    `## Who made it\n\n${AUTHOR.bio} (${u}${authorPath()})`,
     `## How it works\n\n${STEPS.map((s, i) => `${i + 1}. **${s.action}.** ${s.text}`).join("\n")}`,
     `## Pricing (USD)\n\n${PRICING.map((p) => `- **${p.action}, ${p.price}**: ${p.effect}`).join("\n")}`,
     `## Frequently asked questions\n\n${FAQ.map((f) => `### ${f.q}\n\n${f.a}`).join("\n\n")}`,
@@ -28,7 +30,7 @@ export const GET: APIRoute = async ({ locals }) => {
       const dates = `Published ${d.published.toISOString().slice(0, 10)}${d.updated ? `, updated ${d.updated.toISOString().slice(0, 10)}` : ""}`;
       return [
         `---\n\n# ${d.title}`,
-        `URL: ${u}/blog/${p.id}\n${dates}\n\n${d.description}`,
+        `URL: ${u}/blog/${p.id}\nBy ${AUTHOR.name} · ${dates}\n\n${d.description}`,
         `## Key takeaways\n\n${d.takeaways.map((t) => `- ${t}`).join("\n")}`,
         absolute((p.body ?? "").trim(), u),
         `## Frequently asked questions\n\n${d.faq.map((f) => `### ${f.q}\n\n${f.a}`).join("\n\n")}`,

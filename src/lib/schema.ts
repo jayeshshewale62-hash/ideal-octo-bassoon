@@ -2,6 +2,7 @@
 // Each page gets one `@graph`; nodes link to each other by `@id`, so search engines and AI answer
 // engines read the site, its publisher and the app as one entity. Serialize with serializeSchema()
 // only: user-submitted names and messages end up in these objects.
+import { AUTHOR, authorPath, type Author } from "./authors";
 import { FAQ } from "./faq";
 import { PLATFORM_LABEL } from "./platforms";
 import type { Savior } from "./types";
@@ -36,6 +37,14 @@ const ids = (appUrl: string) => ({
   faq: `${appUrl}/#faq`,
 });
 
+/** Short reference to the author's Person node (the full node is on /author/<slug>). */
+const personRef = (appUrl: string, a: Author = AUTHOR): Node => ({
+  "@type": "Person",
+  "@id": `${appUrl}${authorPath(a)}#person`,
+  name: a.name,
+  url: `${appUrl}${authorPath(a)}`,
+});
+
 function websiteNode(appUrl: string): Node {
   return {
     "@type": "WebSite",
@@ -55,6 +64,7 @@ function organizationNode(appUrl: string): Node {
     name: SITE_NAME,
     url: appUrl,
     logo: { "@type": "ImageObject", url: `${appUrl}/logo.png`, width: 512, height: 512 },
+    founder: personRef(appUrl),
     email: SUPPORT_EMAIL,
     contactPoint: {
       "@type": "ContactPoint",
@@ -232,7 +242,7 @@ const blogPostingNode = (appUrl: string, p: BlogPostMeta): Node => {
     })),
     datePublished: p.published.toISOString(),
     dateModified: (p.updated ?? p.published).toISOString(),
-    author: { "@id": ids(appUrl).org },
+    author: personRef(appUrl),
     publisher: { "@id": ids(appUrl).org },
     // Nodes defined on other pages are written out (with their @id) so this page's graph stands alone.
     isPartOf: { "@type": "Blog", "@id": `${appUrl}/blog#blog`, name: `The ${SITE_NAME} blog`, url: `${appUrl}/blog` },
@@ -313,6 +323,45 @@ export function blogPostSchema(appUrl: string, p: BlogPostMeta): Schema {
       { name: "Home", url: `${appUrl}/` },
       { name: "Blog", url: `${appUrl}/blog` },
       { name: p.title, url },
+    ]),
+  );
+}
+
+/** `/author/[slug]`: ProfilePage about the author (full Person node) + BreadcrumbList (Home → Blog → name). */
+export function authorSchema(appUrl: string, a: Author, posts: { slug: string; title: string }[]): Schema {
+  const url = `${appUrl}${authorPath(a)}`;
+  return graph(
+    websiteNode(appUrl),
+    organizationNode(appUrl),
+    {
+      "@type": "ProfilePage",
+      "@id": `${url}#webpage`,
+      url,
+      name: `${a.name}, ${a.jobTitle}`,
+      inLanguage: "en",
+      isPartOf: { "@id": ids(appUrl).website },
+      breadcrumb: { "@id": `${url}#breadcrumb` },
+      mainEntity: { "@id": `${url}#person` },
+    },
+    {
+      ...personRef(appUrl, a),
+      jobTitle: a.jobTitle,
+      description: a.bio,
+      knowsAbout: a.knowsAbout,
+      worksFor: { "@id": ids(appUrl).org },
+      ...(a.sameAs.length ? { sameAs: a.sameAs } : {}),
+    },
+    // The posts this person wrote (each BlogPosting names them as author).
+    {
+      "@type": "ItemList",
+      "@id": `${url}#posts`,
+      name: `Posts by ${a.name}`,
+      itemListElement: posts.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${appUrl}/blog/${p.slug}`, name: p.title })),
+    },
+    breadcrumbNode(url, [
+      { name: "Home", url: `${appUrl}/` },
+      { name: "Blog", url: `${appUrl}/blog` },
+      { name: a.name, url },
     ]),
   );
 }

@@ -55,6 +55,8 @@ at 09:43 India time and publishes **one** post per run (about 3 a week), followi
   (Google demotes it in Discover). The thumbnail headline matches what the post delivers.
 - **Images:** `node scripts/blog-thumbs.mjs` makes the 16:9, 4:3 and 1:1 versions; the pages already set
   `max-image-preview:large`, so Discover can show them large.
+- **Author:** every post is bylined to Jayesh Shewale automatically (`src/lib/authors.ts`, author page
+  `/author/jayesh-shewale`, Person in the structured data). Add profile links to `sameAs` there when he provides them.
 - Each new post goes to IndexNow (Bing → ChatGPT search, Copilot) automatically within a minute or two of
   the deploy (the cron tick, `src/lib/blog-indexnow.ts`); nothing to do by hand.
 
