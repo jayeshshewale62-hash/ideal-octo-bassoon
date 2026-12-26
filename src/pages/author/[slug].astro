@@ -15,7 +15,6 @@ const a = AUTHOR;
 const posts = await getPosts();
 const title = `${a.name} — ${a.jobTitle} | dontletitdie.online`;
 const description = `${a.name} is an indie builder and creator focused on interactive web experiments and 2D animation, and the creator of dontletitdie.online.`;
-const initials = a.name.split(" ").map((w) => w[0]).join("");
 const stack = ["Astro 5", "React 19", "TypeScript", "Tailwind CSS", "Framer Motion", "Cloudflare Pages", "Cloudflare Workers", "Cloudflare D1"];
 const built = [
   ["⏱️", "One shared clock", "A 60-minute countdown synced for every visitor, server time to the tenth of a second."],
@@ -33,6 +32,10 @@ Astro.response.headers.set("Cache-Control", "public, max-age=600, s-maxage=3600"
   description={description}
   path={`/author/${a.slug}`}
   ogType="profile"
+  ogImage={`${appUrl}${a.image}`}
+  ogImageAlt={`Photo of ${a.name}`}
+  ogImageWidth={512}
+  ogImageHeight={512}
   schema={authorSchema(appUrl, a, posts.map((p) => ({ slug: p.id, title: p.data.title })))}
 >
   <Backdrop />
@@ -49,9 +52,15 @@ Astro.response.headers.set("Cache-Control", "public, max-age=600, s-maxage=3600"
     </nav>
 
     <header class="mt-8 flex flex-col gap-5 sm:flex-row sm:items-center">
-      <div class="grid h-24 w-24 shrink-0 place-items-center rounded-3xl border border-emerald-400/40 bg-emerald-400/10 font-display text-3xl font-bold text-emerald-200 shadow-[0_0_40px_rgba(16,185,129,.25)]" aria-hidden="true">
-        {initials}
-      </div>
+      <img
+        src={a.image}
+        alt={`Photo of ${a.name}`}
+        width="512"
+        height="512"
+        fetchpriority="high"
+        decoding="async"
+        class="h-28 w-28 shrink-0 rounded-3xl border border-emerald-400/40 object-cover shadow-[0_0_40px_rgba(16,185,129,.25)]"
+      />
       <div>
         <p class="font-mono text-[11px] uppercase tracking-[0.24em] text-emerald-300">Author</p>
         <h1 class="mt-1 font-display text-4xl font-bold tracking-tightest text-white sm:text-5xl">{a.name}</h1>

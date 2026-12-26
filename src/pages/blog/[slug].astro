@@ -117,9 +117,7 @@ Astro.response.headers.set("Cache-Control", "public, max-age=600, s-maxage=3600"
         </section>
 
         <aside class="mt-12 flex gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5" aria-label="About the author">
-          <div class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-emerald-400/40 bg-emerald-400/10 font-display font-bold text-emerald-200" aria-hidden="true">
-            {AUTHOR.name.split(" ").map((w) => w[0]).join("")}
-          </div>
+          <img src={AUTHOR.imageSmall} alt="" width="160" height="160" loading="lazy" decoding="async" class="h-14 w-14 shrink-0 rounded-2xl border border-emerald-400/40 object-cover" />
           <div>
             <p class="text-[13px] text-slate-500">Written by</p>
             <a href={authorPath()} rel="author" class="font-display font-bold text-white hover:text-emerald-300">{AUTHOR.name}</a>

@@ -10,6 +10,9 @@ export type Author = {
   /** Short line under bylines. */
   short: string;
   knowsAbout: string[];
+  /** Square headshot in /public (512×512), plus a 160×160 copy for small avatars. */
+  image: string;
+  imageSmall: string;
   /** Profile links (https) for Person.sameAs and the author page; add when the author provides them. */
   sameAs: string[];
 };
@@ -37,6 +40,8 @@ export const AUTHOR: Author = {
     "Cloudflare Workers",
     "Cloudflare D1",
   ],
+  image: "/authors/jayesh-shewale.jpg",
+  imageSmall: "/authors/jayesh-shewale-160.jpg",
   sameAs: ["https://www.instagram.com/the_souvenir_/"],
 };
 

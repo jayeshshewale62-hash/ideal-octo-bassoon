@@ -43,6 +43,7 @@ const personRef = (appUrl: string, a: Author = AUTHOR): Node => ({
   "@id": `${appUrl}${authorPath(a)}#person`,
   name: a.name,
   url: `${appUrl}${authorPath(a)}`,
+  image: `${appUrl}${a.image}`,
 });
 
 function websiteNode(appUrl: string): Node {
@@ -347,6 +348,7 @@ export function authorSchema(appUrl: string, a: Author, posts: { slug: string; t
       ...personRef(appUrl, a),
       jobTitle: a.jobTitle,
       description: a.bio,
+      image: { "@type": "ImageObject", url: `${appUrl}${a.image}`, width: 512, height: 512, caption: a.name },
       knowsAbout: a.knowsAbout,
       worksFor: { "@id": ids(appUrl).org },
       ...(a.sameAs.length ? { sameAs: a.sameAs } : {}),
