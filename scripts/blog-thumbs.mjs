@@ -35,7 +35,7 @@ function frontmatter(md) {
     const line = m[1].match(new RegExp(`^${k}:\\s*(.+)$`, "m"));
     return line ? line[1].trim().replace(/^"(.*)"$/, "$1").replace(/\\"/g, '"') : undefined;
   };
-  return { title: get("thumbTitle"), icon: get("thumbIcon"), accent: get("thumbAccent") ?? "emerald", tags: get("tags") };
+  return { title: get("thumbTitle"), icon: get("thumbIcon"), accent: get("thumbAccent") ?? "emerald", clock: get("thumbClock"), tags: get("tags") };
 }
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -46,7 +46,7 @@ const FORMATS = [
   { suffix: "-1x1", w: 1200, h: 1200, tall: true },
 ];
 
-function html({ title, icon, accent, tag }, fmt) {
+function html({ title, icon, accent, clock, tag }, fmt) {
   const a = ACCENTS[accent] ?? ACCENTS.emerald;
   const logo = pathToFileURL(join(root, "public/logo.svg")).href;
   return `<!doctype html><html><head><meta charset="utf-8"><style>
@@ -79,7 +79,7 @@ h1{margin-top:22px;font-size:70px;line-height:1.02;letter-spacing:-.045em;font-w
 </style></head><body class="${fmt.tall ? "tall" : ""}"><div class="bg"></div><div class="dots"></div><div class="frame"></div>
 <div class="left"><div class="brand"><img src="${logo}" alt=""><div>Dontletitdie <span>· blog</span></div></div>
 <div class="tag">${esc(tag)}</div><h1>${esc(title).replace(/(\w)-(\w)/g, "$1\u2011$2")}</h1></div>
-<div class="right"><div class="icon">${icon}</div><div class="clock">${a.clock}</div></div>
+<div class="right"><div class="icon">${icon}</div><div class="clock">${esc(clock ?? a.clock)}</div></div>
 </body></html>`;
 }
 

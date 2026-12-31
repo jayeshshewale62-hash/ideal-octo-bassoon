@@ -23,6 +23,8 @@ const blog = defineCollection({
     /** One emoji shown large on the thumbnail. */
     thumbIcon: z.string(),
     thumbAccent: z.enum(["emerald", "crimson", "gold", "sky", "violet"]).default("emerald"),
+    /** Clock readout drawn on the thumbnail (e.g. "60:00", "00:00"); defaults to the accent's own. */
+    thumbClock: z.string().max(8).optional(),
     thumbAlt: z.string(),
     /**
      * 3–5 one-sentence facts shown in a "Key takeaways" box under the title, and in /llms-full.txt.

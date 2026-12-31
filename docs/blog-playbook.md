@@ -54,7 +54,8 @@ at 09:43 India time and publishes **one** post per run (about 3 a week), followi
 - **Headlines that are specific, not clickbait.** Curiosity is fine, misleading or sensational wording isn't
   (Google demotes it in Discover). The thumbnail headline matches what the post delivers.
 - **Images:** `node scripts/blog-thumbs.mjs` makes the 16:9, 4:3 and 1:1 versions; the pages already set
-  `max-image-preview:large`, so Discover can show them large.
+  `max-image-preview:large`, so Discover can show them large. Set `thumbClock` (e.g. "00:00") when
+  the accent's default clock readout doesn't fit the topic.
 - **Author:** every post is bylined to Jayesh Shewale automatically (`src/lib/authors.ts`, author page
   `/author/jayesh-shewale`, Person in the structured data). Add profile links to `sameAs` there when he provides them.
 - Each new post goes to IndexNow (Bing → ChatGPT search, Copilot) automatically within a minute or two of
@@ -85,8 +86,8 @@ Status: `todo` or `done (<slug>, <date>)`.
 | 4 | Stream and video ideas around a live countdown | countdown stream ideas | done (countdown-stream-ideas, 2026-12-23) |
 | 5 | Websites like The Button | websites like the button | done (websites-like-the-button, 2026-12-23) |
 | 6 | Adding the live clock to OBS / Streamlabs as a browser source | add website to obs browser source | done (add-live-clock-to-obs, 2026-12-25) |
-| 7 | Mega Savior vs. Standard Save: which to choose | mega savior vs save | todo |
-| 8 | What happens when the clock hits zero: seasons and Final Saviors | countdown season end | todo |
+| 7 | Mega Savior vs. Standard Save: which to choose | mega savior vs save | done (mega-savior-vs-save, 2026-12-31) |
+| 8 | What happens when the clock hits zero: seasons and Final Saviors | countdown season end | done (what-happens-when-the-clock-hits-zero, 2026-12-31) |
 | 9 | The Hall of Fame: how the longest-hold leaderboard works | longest hold leaderboard | todo |
 | 10 | Your savior profile page: using it as a link in bio | link in bio page for creators | todo |
 | 11 | Is it safe to pay? Merchant of Record, verified payments and refunds | is dontletitdie.online safe | todo |
