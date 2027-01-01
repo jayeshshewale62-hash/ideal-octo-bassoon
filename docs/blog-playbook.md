@@ -88,7 +88,7 @@ Status: `todo` or `done (<slug>, <date>)`.
 | 6 | Adding the live clock to OBS / Streamlabs as a browser source | add website to obs browser source | done (add-live-clock-to-obs, 2026-12-25) |
 | 7 | Mega Savior vs. Standard Save: which to choose | mega savior vs save | done (mega-savior-vs-save, 2026-12-31) |
 | 8 | What happens when the clock hits zero: seasons and Final Saviors | countdown season end | done (what-happens-when-the-clock-hits-zero, 2026-12-31) |
-| 9 | The Hall of Fame: how the longest-hold leaderboard works | longest hold leaderboard | todo |
+| 9 | The Hall of Fame: how the longest-hold leaderboard works | longest hold leaderboard | done (hall-of-fame-longest-hold, 2027-01-01) |
 | 10 | Your savior profile page: using it as a link in bio | link in bio page for creators | todo |
 | 11 | Is it safe to pay? Merchant of Record, verified payments and refunds | is dontletitdie.online safe | todo |
 | 12 | What you can and can't put in the spotlight (moderation) | creator listing rules | todo |
